@@ -2,43 +2,19 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
+**[Windows 10/11（x64）用オフラインインストーラーをダウンロード · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+
+Windows 10（バージョン 2004 以降）または Windows 11 の x64 版が対象です。オフラインでの文字起こしと翻訳には 16 GB のメモリを推奨します。
+
+**Windows でのインストール：** ディスクの空き容量を 10 GB 確保してください。ダウンロードするのは EXE ファイル 1 つだけです。ダブルクリックし、案内に従ってインストールします。初回はライブラリが空なので、**导入音频**（音声の取り込み）から手持ちの録音を追加してください。
+
+CPU 用の実行環境、量子化した Whisper と Qwen のモデル、文書の読み取りに必要なコンポーネントが含まれています。WebView2 がなければ自動でインストールされます。ローカルでの文字起こしや翻訳に、別途 Python のインストール、モデルのダウンロード、API キーの入力は必要ありません。
+
 手持ちの音声を、一文ずつ聞き取るためのプレーヤーです。字幕をクリックすると、その文の先頭から再生します。まずは字幕を隠して聞き、聞き取れなかった文に星を付けて、あとからまとめて繰り返せます。ブラウザーまたは Windows のデスクトップで動作します。
 
 **音声認識・翻訳の対応言語：** 日本語、中国語、英語、韓国語、フランス語、ドイツ語、スペイン語、ロシア語。画面表示は簡体字中国語です。以下では実際のボタン名を併記します。
 
 ![駅のアナウンスを英中の対訳字幕と選択問題で練習する画面](player.png)
-
-## インストールと起動
-
-Python 3.10 以上を用意してください。初回起動時のライブラリは空です。試験問題、音声教材、モデルの重み、ビルド済みの EXE は同梱していません。
-
-```sh
-git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
-cd sync-listening-player
-```
-
-仮想環境を作成し、有効にします。**Windows（コマンドプロンプト）：**
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate.bat
-```
-
-**macOS / Linux（Bash または Zsh）：**
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-文書の読み取りと音声の取り込みに必要なパッケージをインストールし、ローカルサーバーを起動します。
-
-```sh
-python -m pip install -r requirements.txt -r requirements-asr.txt
-python listening_player/server.py --open
-```
-
-通常はブラウザーで `http://127.0.0.1:8765` が開きます。ポートが使用中の場合は端末に表示されたアドレスを開いてください。停止するには `Ctrl+C` を押します。字幕を用意した場合も、音声の取り込みには PyTorch を含む依存パッケージが必要です。
 
 ## 最初の練習
 
@@ -54,21 +30,7 @@ python listening_player/server.py --open
 
 PDF は 300 ページまでです。スキャンした文書は先に OCR をかけてください。自分の訳を使う場合は **完整译文**（訳文）に追加すると、自動翻訳を行わず原文に合わせて表示します。
 
-## 文字起こしと翻訳
-
-音声だけを取り込む場合、言語を自動判定する場合、時刻のない原稿を音声に合わせる場合は、最初に Whisper をダウンロードします。
-
-```sh
-python listening_player/scripts/download_models.py --model whisper
-```
-
-オフライン翻訳を使う場合は Qwen もダウンロードし、**本地模型离线翻译**（ローカルモデルで翻訳）を選びます。
-
-```sh
-python listening_player/scripts/download_models.py --model qwen
-```
-
-ダウンロード元は既定で ModelScope です。各コマンドの末尾に `--source huggingface` を付けると Hugging Face に切り替わります。保存先は `listening_player/models/` です。別の Python 環境で認識を実行する場合は、環境変数 `LISTENING_ASR_PYTHON` にその Python 実行ファイルのパスを設定します。
+翻訳するには、翻訳先の言語と **本地模型离线翻译**（オフライン翻訳）を選びます。文字起こしだけなら、翻訳の設定は既定のままで構いません。
 
 ローカルモードでは音声とテキストを端末内で処理します。OpenAI 互換の翻訳 API を選ぶと、翻訳するテキストが指定先に送信されます。人名や専門用語は原文と照らし合わせてください。
 
@@ -101,11 +63,59 @@ Explanation: 発車ホームが 2 番線から 4 番線に変更されました�
 
 ## よくある質問
 
-- **ライブラリが空です。** 初回は **导入音频** から録音を追加してください。バックアップには `listening_player/` の `uploads/`、`data/`、`subtitles/`、`library_projects.json` が必要です。星印、解答、再生位置はブラウザーまたはデスクトップアプリのプロファイルに保存されます。
+- **ライブラリの保存先はどこですか？** Windows 版の既定の保存先は `%LOCALAPPDATA%\Programs\SyncListeningPlayer`、ソースから実行する場合は `listening_player/` です。アンインストール後もライブラリと設定は残りますが、事前に `uploads/`、`data/`、`subtitles/`、`library_projects.json` をバックアップしてください。星印、解答、再生位置はブラウザーまたはデスクトップアプリのプロファイルに保存されます。
 - **字幕があるのに Whisper を求められます。** SRT・VTT の場合は音声の言語を手動で選んでください。時刻のない原稿の同期には Whisper が必要です。
 - **試験の説明を飛ばしたいです。** **隐藏说明** は説明と判定された部分の表示と音声を、**跳过答题停顿** は検出した解答待ちの無音区間をスキップします。録音自体は変更しません。
 
-## Windows デスクトップ版とテスト
+## ソースコードから実行する場合のみ
+
+Windows 用インストーラーを使った方は、ここから先の手順は不要です。ソースコードから実行するには Python 3.10 以上が必要です。ソースのアーカイブにモデルの重みや音声は含まれていません。
+
+```sh
+git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
+cd sync-listening-player
+```
+
+仮想環境を作成し、有効にします。**Windows（コマンドプロンプト）：**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+**macOS / Linux（Bash または Zsh）：**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+文書の読み取りと音声の取り込みに必要なパッケージをインストールし、ローカルサーバーを起動します。
+
+```sh
+python -m pip install -r requirements.txt -r requirements-asr.txt
+python listening_player/server.py --open
+```
+
+通常はブラウザーで `http://127.0.0.1:8765` が開きます。ポートが使用中の場合は端末に表示されたアドレスを開いてください。停止するには `Ctrl+C` を押します。字幕を用意した場合も、音声の取り込みには PyTorch を含む依存パッケージが必要です。
+
+## ソース版のモデルをダウンロードする
+
+音声だけを取り込む場合、言語を自動判定する場合、時刻のない原稿を音声に合わせる場合は、最初に Whisper をダウンロードします。
+
+```sh
+python listening_player/scripts/download_models.py --model whisper
+```
+
+オフライン翻訳を使う場合は Qwen もダウンロードし、**本地模型离线翻译**（ローカルモデルで翻訳）を選びます。
+
+```sh
+python listening_player/scripts/download_models.py --model qwen
+```
+
+ダウンロード元は既定で ModelScope です。各コマンドの末尾に `--source huggingface` を付けると Hugging Face に切り替わります。保存先は `listening_player/models/` です。別の Python 環境で認識を実行する場合は、環境変数 `LISTENING_ASR_PYTHON` にその Python 実行ファイルのパスを設定します。
+
+## ソースから Windows 版を起動・ビルド・テストする
 
 ```sh
 python -m pip install -r requirements-desktop.txt

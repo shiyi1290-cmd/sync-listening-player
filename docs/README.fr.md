@@ -2,43 +2,19 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
+**[Télécharger le programme d’installation hors ligne pour Windows 10/11 (x64) · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+
+Le programme fonctionne sous Windows 10 (version 2004 ou ultérieure) ou Windows 11, en x64. Nous recommandons 16 Go de mémoire vive pour la transcription et la traduction hors ligne.
+
+**Sous Windows :** prévoyez 10 Go d’espace libre. Téléchargez l’unique fichier EXE, double-cliquez dessus et suivez les instructions. La bibliothèque est vide au premier lancement. Cliquez sur **导入音频** (Importer un fichier audio) pour ajouter votre enregistrement.
+
+Le programme d’installation inclut un environnement d’exécution sur processeur (CPU), les modèles quantifiés Whisper et Qwen et les composants de lecture des documents. Il installe WebView2 si nécessaire. Pour la transcription et la traduction locales, vous n’avez pas à installer Python, à télécharger les modèles séparément ni à fournir de clé API.
+
 Travaillez un enregistrement phrase par phrase. Cliquez sur une ligne pour la réécouter, masquez les sous-titres pour une première écoute, puis mettez en boucle les phrases que vous avez marquées d’une étoile. Le lecteur fonctionne sur votre ordinateur, dans un navigateur ou dans une fenêtre Windows.
 
 **Langues de transcription et de traduction :** français, anglais, chinois, japonais, coréen, allemand, espagnol et russe. L’interface est en chinois simplifié. Les libellés chinois ci-dessous vous permettent de retrouver les commandes à l’écran.
 
 ![Annonce en gare avec sous-titres synchronisés en anglais et en chinois et questionnaire à choix multiple](player.png)
-
-## Installation et démarrage
-
-Prévoyez Python 3.10 ou une version plus récente. La bibliothèque est vide au premier lancement. Le dépôt ne contient ni enregistrements, ni sujets d’examen, ni poids de modèles, ni exécutable précompilé.
-
-```sh
-git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
-cd sync-listening-player
-```
-
-Créez et activez un environnement virtuel. **Sous Windows, dans l’invite de commandes (cmd) :**
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate.bat
-```
-
-**Sous macOS ou Linux (Bash ou Zsh) :**
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Installez les dépendances de lecture des documents et d’import audio, puis lancez le serveur local :
-
-```sh
-python -m pip install -r requirements.txt -r requirements-asr.txt
-python listening_player/server.py --open
-```
-
-Le navigateur ouvre normalement `http://127.0.0.1:8765`. Si le port est occupé, utilisez l’adresse affichée dans le terminal. Pour arrêter le serveur, appuyez sur `Ctrl+C`. L’import audio nécessite les dépendances audio, dont PyTorch, même si vous fournissez les sous-titres.
 
 ## Première écoute
 
@@ -54,21 +30,7 @@ Le navigateur ouvre normalement `http://127.0.0.1:8765`. Si le port est occupé,
 
 Les PDF sont limités à 300 pages. Pour un document numérisé, effectuez d’abord une reconnaissance de caractères (OCR). Ajoutez votre propre traduction dans **完整译文** (Traduction) pour l’aligner sur le texte au lieu de faire appel à la traduction automatique.
 
-## Transcription et traduction
-
-Pour partir du seul enregistrement, détecter la langue ou synchroniser un texte sans repères temporels, téléchargez Whisper une fois :
-
-```sh
-python listening_player/scripts/download_models.py --model whisper
-```
-
-Pour traduire hors ligne, téléchargez également Qwen et sélectionnez **本地模型离线翻译** (Traduction locale) :
-
-```sh
-python listening_player/scripts/download_models.py --model qwen
-```
-
-Le script utilise ModelScope par défaut. Ajoutez `--source huggingface` à la commande pour utiliser Hugging Face. Les modèles sont stockés dans `listening_player/models/`. Si vous utilisez un autre environnement pour la transcription, indiquez le chemin de son exécutable Python dans `LISTENING_ASR_PYTHON`.
+Pour traduire, choisissez la langue cible et **本地模型离线翻译** (Traduction hors ligne). Pour la transcription seule, gardez le réglage de traduction par défaut.
 
 En mode local, les fichiers audio et les textes restent sur votre ordinateur. Si vous choisissez une API de traduction compatible avec OpenAI, le texte à traduire est envoyé au prestataire configuré. Pensez à vérifier les noms propres et les termes techniques.
 
@@ -101,11 +63,59 @@ Utilisez **管理曲库** (Gérer la bibliothèque) pour déplacer des pistes en
 
 ## Questions fréquentes
 
-- **La bibliothèque est vide.** Au premier lancement, ajoutez un fichier avec **导入音频**. Pour sauvegarder la bibliothèque, conservez `uploads/`, `data/`, `subtitles/` et `library_projects.json` sous `listening_player/`. Les favoris, réponses et positions de lecture restent dans le profil du navigateur ou de l’application.
+- **Où se trouve ma bibliothèque ?** Sous Windows, le dossier d’installation par défaut est `%LOCALAPPDATA%\Programs\SyncListeningPlayer`. Si vous lancez le code source, les fichiers se trouvent dans `listening_player/`. La désinstallation conserve la bibliothèque et les réglages. Par précaution, sauvegardez `uploads/`, `data/`, `subtitles/` et `library_projects.json`. Les favoris, les réponses et les positions de lecture restent dans le profil du navigateur ou de l’application.
 - **Pourquoi faut-il Whisper malgré mes sous-titres ?** Avec un fichier SRT ou VTT, choisissez la langue manuellement. Un texte sans repères temporels nécessite toujours Whisper pour la synchronisation.
 - **Comment passer les consignes d’examen ?** **隐藏说明** masque et saute les consignes reconnues. **跳过答题停顿** passe les silences détectés entre les questions. L’enregistrement reste intact.
 
-## Application Windows et tests
+## Exécution à partir du code source uniquement
+
+Si vous avez utilisé le programme d’installation Windows, ignorez toute cette section. Pour exécuter le code source, utilisez Python 3.10 ou une version plus récente. L’archive du code source ne contient ni poids de modèles ni enregistrements.
+
+```sh
+git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
+cd sync-listening-player
+```
+
+Créez et activez un environnement virtuel. **Sous Windows, dans l’invite de commandes (cmd) :**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+**Sous macOS ou Linux (Bash ou Zsh) :**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Installez les dépendances de lecture des documents et d’import audio, puis lancez le serveur local :
+
+```sh
+python -m pip install -r requirements.txt -r requirements-asr.txt
+python listening_player/server.py --open
+```
+
+Le navigateur ouvre normalement `http://127.0.0.1:8765`. Si le port est occupé, utilisez l’adresse affichée dans le terminal. Pour arrêter le serveur, appuyez sur `Ctrl+C`. L’import audio nécessite les dépendances audio, dont PyTorch, même si vous fournissez les sous-titres.
+
+## Télécharger les modèles pour la version source
+
+Pour partir du seul enregistrement, détecter la langue ou synchroniser un texte sans repères temporels, téléchargez Whisper une fois :
+
+```sh
+python listening_player/scripts/download_models.py --model whisper
+```
+
+Pour traduire hors ligne, téléchargez également Qwen et sélectionnez **本地模型离线翻译** (Traduction locale) :
+
+```sh
+python listening_player/scripts/download_models.py --model qwen
+```
+
+Le script utilise ModelScope par défaut. Ajoutez `--source huggingface` à la commande pour utiliser Hugging Face. Les modèles sont stockés dans `listening_player/models/`. Si vous utilisez un autre environnement pour la transcription, indiquez le chemin de son exécutable Python dans `LISTENING_ASR_PYTHON`.
+
+## Lancer, compiler et tester l’application Windows à partir du code source
 
 ```sh
 python -m pip install -r requirements-desktop.txt

@@ -2,43 +2,17 @@
 
 [English](../README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
+**[下载 Windows 10/11（x64）离线安装包 · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+
+**系统要求：** Windows 10（2004 或更高版本）或 Windows 11，64 位 x64。请预留 10 GB 磁盘空间，离线识别和翻译建议使用 16 GB 内存。只需下载这一个 EXE，双击并按提示安装。首次启动时曲库为空，点击 **导入音频** 添加自己的录音。
+
+安装包已包含 CPU 运行环境、量化版 Whisper 和 Qwen 模型及文档读取组件，缺少 WebView2 时会自动安装。使用本地识别和翻译无需另装 Python、下载模型或填写 API Key。
+
 用自己的录音练听力。点字幕就能重听某一句；想先听懂再看原文，可以切到盲听模式。碰到难句点一下星标，之后只循环这些句子。播放器在本机运行，可用浏览器打开，也可使用 Windows 桌面窗口。
 
 **支持的语种：** 中文、英语、日语、韩语、法语、德语、西班牙语和俄语。语音识别与翻译可以分别选语言，软件界面为简体中文。
 
 ![车站广播精听示例：左侧是项目，中间是同步双语字幕，右侧是题目和解析](player.png)
-
-## 安装与启动
-
-准备 Python 3.10 或更高版本。首次启动时曲库为空，请自行准备录音。仓库不含真题资料、模型权重或打包好的 EXE。
-
-```sh
-git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
-cd sync-listening-player
-```
-
-建一个虚拟环境并激活。**Windows 命令提示符（cmd）：**
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate.bat
-```
-
-**macOS / Linux（Bash 或 Zsh）：**
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-安装文档读取和音频导入依赖，启动本地服务：
-
-```sh
-python -m pip install -r requirements.txt -r requirements-asr.txt
-python listening_player/server.py --open
-```
-
-浏览器默认打开 `http://127.0.0.1:8765`。如果端口已占用，以终端显示的地址为准。按 `Ctrl+C` 可停止服务。即使自带字幕，导入音频也需要安装包含 PyTorch 的音频依赖。
 
 ## 第一次精听
 
@@ -54,21 +28,7 @@ python listening_player/server.py --open
 
 PDF 最多 300 页。扫描件请先做文字识别（OCR）。已有译文时，放入 **完整译文**，播放器会对齐你的译文，跳过自动翻译。
 
-## 自动识别与翻译
-
-只有音频、需要自动检测语种，或原文没有时间轴时，先下载一次 Whisper：
-
-```sh
-python listening_player/scripts/download_models.py --model whisper
-```
-
-需要离线翻译，再下载 Qwen，导入时选择 **本地模型离线翻译**：
-
-```sh
-python listening_player/scripts/download_models.py --model qwen
-```
-
-下载脚本默认使用 ModelScope。在命令末尾加 `--source huggingface` 可切换到 Hugging Face。模型保存在 `listening_player/models/`。若识别环境与播放器分开安装，把 `LISTENING_ASR_PYTHON` 设为识别环境的 Python 可执行文件路径。
+需要翻译时，选择目标语种和 **本地模型离线翻译**。如果只想生成原文与时间轴，保留默认选项即可。
 
 本地模式在电脑上处理音频和文本。若选择兼容 OpenAI 的翻译 API，待翻译的文字会发送到你指定的服务商。人名和专业术语建议对照原文检查。
 
@@ -101,11 +61,59 @@ B) 四号站台。
 
 ## 常见问题
 
-- **第一次打开为什么没有音频？** 公开版从空曲库开始，点击 **导入音频** 添加自己的录音。备份曲库时，请保留 `listening_player/` 下的 `uploads/`、`data/`、`subtitles/` 和 `library_projects.json`。收藏、作答和进度保存在浏览器或桌面应用的用户配置中。
+- **曲库保存在哪里？** Windows 安装版默认保存在 `%LOCALAPPDATA%\Programs\SyncListeningPlayer`，源码版保存在 `listening_player/`。卸载会保留个人曲库和配置，仍建议提前备份 `uploads/`、`data/`、`subtitles/` 和 `library_projects.json`。收藏、作答和进度保存在浏览器或桌面应用的用户配置中。
 - **已有字幕，为什么还要 Whisper？** 使用 SRT 或 VTT 时请手动指定音频语种，不要选自动检测。没有时间轴的原文仍需 Whisper 对齐。
 - **怎么跳过考试说明？** 打开 **隐藏说明**，播放器会隐藏并跳过识别出的说明段。**跳过答题停顿** 用于略过检测到的答题空白，两项都不会改写音频。
 
-## Windows 桌面版与测试
+## 从源码运行（仅限源码版）
+
+使用 Windows 安装包的用户可跳过以下全部步骤。运行源码需要 Python 3.10 或更高版本，源码压缩包不含模型权重或录音。
+
+```sh
+git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
+cd sync-listening-player
+```
+
+建一个虚拟环境并激活。**Windows 命令提示符（cmd）：**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+**macOS / Linux（Bash 或 Zsh）：**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+安装文档读取和音频导入依赖，启动本地服务：
+
+```sh
+python -m pip install -r requirements.txt -r requirements-asr.txt
+python listening_player/server.py --open
+```
+
+浏览器默认打开 `http://127.0.0.1:8765`。如果端口已占用，以终端显示的地址为准。按 `Ctrl+C` 可停止服务。即使自带字幕，导入音频也需要安装包含 PyTorch 的音频依赖。
+
+## 为源码版下载模型
+
+只有音频、需要自动检测语种，或原文没有时间轴时，先下载一次 Whisper：
+
+```sh
+python listening_player/scripts/download_models.py --model whisper
+```
+
+需要离线翻译，再下载 Qwen，导入时选择 **本地模型离线翻译**：
+
+```sh
+python listening_player/scripts/download_models.py --model qwen
+```
+
+下载脚本默认使用 ModelScope。在命令末尾加 `--source huggingface` 可切换到 Hugging Face。模型保存在 `listening_player/models/`。若识别环境与播放器分开安装，把 `LISTENING_ASR_PYTHON` 设为识别环境的 Python 可执行文件路径。
+
+## 从源码运行、打包和测试 Windows 桌面版
 
 ```sh
 python -m pip install -r requirements-desktop.txt

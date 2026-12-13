@@ -1,0 +1,127 @@
+Sync Listening Player | Third-party software and model notices
+==============================================================
+
+The player runs with an application-local Python interpreter and a CPU
+inference worker. Local recognition and translation use the models below.
+An optional remote translation provider is not part of this distribution.
+The MIT license for the player's own code does not replace the terms of
+the third-party components. The bundled software is supplied without
+warranty to the extent set out in the respective licenses.
+
+Model sources and modifications
+--------------------------------
+* OpenAI Whisper large-v3-turbo, MIT. See Whisper-LICENSE.txt.
+  https://huggingface.co/openai/whisper-large-v3-turbo
+  https://github.com/openai/whisper
+* Qwen2.5-1.5B-Instruct, Apache License 2.0. See Qwen-LICENSE.txt.
+  https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+  https://github.com/QwenLM/Qwen2.5
+
+This distribution modifies eligible weight matrices using grouped symmetric
+quantization (64 elements per group, 6 bits for Whisper and 5 bits for
+Qwen). Installation expands them back into conventional safetensors files
+for local inference. These are derived weights. Their values and outputs
+can differ from upstream; the upstream authors did not produce this build.
+
+Runtime and desktop
+-------------------
+* CPython 3.12.10, Windows x64 embeddable distribution. See
+  runtime/LICENSE.txt for the PSF license and included library notices.
+  https://www.python.org/downloads/release/python-31210/
+  https://github.com/python/cpython/tree/v3.12.10
+* PyTorch 2.9.1 (CPU). See torch-2.9.1.dist-info/LICENSE and NOTICE,
+  including terms for bundled components. https://github.com/pytorch/pytorch/tree/v2.9.1
+* Hugging Face Transformers: https://github.com/huggingface/transformers
+  Tokenizers: https://github.com/huggingface/tokenizers/tree/v0.23.3
+  See tokenizers-LICENSE.txt for its Apache license.
+* pywebview: https://github.com/r0x0r/pywebview
+  Python.NET: https://github.com/pythonnet/pythonnet
+  Microsoft Edge WebView2 SDK 1.0.3856.49 and the Windows WebView2 Runtime
+  are Microsoft components subject to their own terms. The installer
+  includes the x64 Evergreen installer for systems missing WebView2.
+  https://developer.microsoft.com/microsoft-edge/webview2/
+  https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3856.49
+  Microsoft Visual C++ runtime: https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
+* Installer built with Inno Setup. https://jrsoftware.org/isinfo.php
+
+Audio libraries
+---------------
+This software uses libraries from FFmpeg under the GNU LGPL version 3
+or later as reported by the bundled FFmpeg shared libraries. PyAV 17.1.0
+uses FFmpeg 8.1.1 DLLs from the upstream Windows binary wheel. The DLLs
+are separate from the player and located under runtime/Lib/site-packages/av.libs.
+The FFmpeg libraries have their own licensing terms, separate from the
+BSD license for PyAV. FFmpeg-COPYING.LGPLv3.txt and FFmpeg-COPYING.GPLv3.txt
+contain the GNU license texts. Third-party codec libraries retain their own
+licenses, including the separate x264 and x265 libraries.
+
+PyAV source:       https://github.com/PyAV-Org/PyAV/tree/v17.1.0
+Binary wheel:      https://pypi.org/project/av/17.1.0/#files
+FFmpeg source:     https://ffmpeg.org/releases/ffmpeg-8.1.1.tar.xz
+FFmpeg build scripts, patches and dependency versions:
+                   https://github.com/PyAV-Org/pyav-ffmpeg/tree/8.1.1-2
+Vendor reference:  https://github.com/PyAV-Org/PyAV/blob/v17.1.0/scripts/ffmpeg-latest.json
+FFmpeg license:    https://ffmpeg.org/legal.html
+x264:              https://code.videolan.org/videolan/x264
+x265:              https://bitbucket.org/multicoreware/x265_git
+
+Installed Python distributions
+------------------------------
+For each package, see runtime/Lib/site-packages/<name>-<version>.dist-info/
+for the metadata, author and license information, including LICENSE,
+NOTICE and licenses/ where supplied. Sources and release files can be
+located at https://pypi.org/project/<name>/<version>/ . The list below
+summarizes package-level licenses, not all licenses of bundled code.
+For proxy_tools the module header and upstream license state BSD while
+the package metadata states MIT; see proxy_tools-LICENSE.txt.
+https://github.com/jtushman/proxy_tools
+
+annotated-doc            0.0.7            MIT
+annotated-types          0.8.0            MIT
+anyio                    4.16.0           MIT
+av                       17.1.0           BSD-3-Clause
+bottle                   0.13.5           MIT
+certifi                  2026.11.20       MPL-2.0
+cffi                     2.1.1            MIT-0
+click                    8.5.1            BSD-3-Clause
+clr_loader               0.3.1            MIT
+colorama                 0.4.6            BSD-3-Clause
+filelock                 4.5.3            MIT
+fsspec                   2026.9.0         BSD-3-Clause
+h11                      0.16.0           MIT
+hf-xet                   1.8.2            Apache-2.0
+httpcore                 1.0.9            BSD-3-Clause
+httpx                    0.29.0           BSD-3-Clause
+huggingface_hub          1.33.0           Apache-2.0
+idna                     3.22             BSD-3-Clause
+Jinja2                   3.1.6            BSD-3-Clause
+markdown-it-py           4.3.0            MIT
+MarkupSafe               3.0.4            BSD-3-Clause
+mdurl                    0.1.2            MIT
+mpmath                   1.3.0            BSD-3-Clause
+networkx                 3.7              BSD-3-Clause
+numpy                    1.26.4           BSD-3-Clause and bundled notices
+olefile                  0.47             BSD-2-Clause
+packaging                26.4             Apache-2.0 OR BSD-2-Clause
+proxy_tools              0.1.0            BSD (source); MIT (metadata)
+pycparser                3.12             BSD-3-Clause
+pydantic                 2.14.4           MIT
+pydantic_core            2.50.5           MIT
+Pygments                 2.21.0           BSD-2-Clause
+pypdf                    7.1.0            BSD-3-Clause
+pythonnet                3.2.1            MIT
+pywebview                6.2.1            BSD-3-Clause
+PyYAML                   6.0.4            MIT
+regex                    2026.12.10       Apache-2.0 AND CNRI-Python
+rich                     15.0.0           MIT
+safetensors              0.8.0            Apache-2.0
+setuptools               84.2.1           MIT
+shellingham              1.5.4            ISC
+sympy                    1.14.0           BSD-3-Clause
+tokenizers               0.23.3           Apache-2.0
+torch                    2.9.1            BSD-3-Clause
+tqdm                     4.70.1           MPL-2.0 AND MIT
+transformers             5.17.0           Apache-2.0
+typer                    0.29.3           MIT
+typing-inspection        0.4.5            MIT
+typing_extensions        4.16.0           PSF-2.0
