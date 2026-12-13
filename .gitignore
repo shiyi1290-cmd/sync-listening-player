@@ -1,0 +1,56 @@
+# Local listening audio, exam sources & workspace documentation
+真题与听力/
+PROJECT_CONTEXT.md
+
+# Local ML model weights & caches (~4.5 GB)
+listening_player/models/*
+!listening_player/models/.gitkeep
+
+# User libraries, imported audio, background jobs, and transcripts
+listening_player/uploads/*
+!listening_player/uploads/.gitkeep
+listening_player/jobs/*
+!listening_player/jobs/.gitkeep
+listening_player/data/*
+!listening_player/data/.gitkeep
+listening_player/subtitles/*
+!listening_player/subtitles/.gitkeep
+listening_player/library_projects.json
+
+# Intermediate raw ASR / exam-extraction artifacts & one-off build scripts
+listening_player/raw/
+listening_player/meta/
+listening_player/scripts/enrich_data.py
+listening_player/scripts/extract_official_scripts.py
+listening_player/scripts/extract_questions.py
+listening_player/scripts/patch_raw_gaps.py
+listening_player/scripts/polish_2023_12.py
+listening_player/scripts/polish_2024_06.py
+
+# Desktop app executable, PyInstaller artifacts & runtime WebView profile
+listening_player/*.exe
+listening_player/*.exe.old
+listening_player/build/
+listening_player/dist/
+listening_player/*.spec
+listening_player/.webview_data/
+
+# Machine-local config & runtime state/logs
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+listening_player/config.local.json
+listening_player/server.log
+listening_player/server.state.json
+
+# Python / IDE / OS artifacts
+__pycache__/
+*.py[cod]
+*.tmp
+.venv/
+venv/
+.DS_Store
+Thumbs.db

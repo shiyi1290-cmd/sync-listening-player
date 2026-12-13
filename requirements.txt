@@ -1,0 +1,4 @@
+# Optional document readers for the web server (basic playback and DOCX use only the stdlib).
+pypdf>=6.0
+olefile>=0.47
+# Optional: to enable local audio import (Whisper ASR + offline GPU translation), see requirements-asr.txt.
