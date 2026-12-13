@@ -7,7 +7,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Sync Listening Player")]
 [assembly: AssemblyProduct("Sync Listening Player")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 internal static class Player {
     [STAThread]

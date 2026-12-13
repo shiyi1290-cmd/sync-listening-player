@@ -381,13 +381,13 @@ def _collect_set_files(set_id: str) -> list[pathlib.Path]:
 
 
 def delete_set_by_id(set_id: str) -> tuple[int, dict]:
-    if not SET_ID_RE.match(set_id):
+    if not SET_ID_RE.fullmatch(set_id):
         return int(HTTPStatus.BAD_REQUEST), {"error": f"Invalid set_id: {set_id}"}
-    if JOB_MANAGER.is_set_busy(set_id):
-        return int(HTTPStatus.CONFLICT), {"error": f"{set_id} 正在处理中，请等待任务结束后再删除"}
 
-    # A concurrent question update must not recreate a deleted track's JSON.
+    # Check and delete under the same lock as fill admission and question writes.
     with BOUNDARY_LOCK:
+        if JOB_MANAGER.is_set_busy(set_id):
+            return int(HTTPStatus.CONFLICT), {"error": f"{set_id} 正在处理中，请等待任务结束后再删除"}
         targets = _collect_set_files(set_id)
         if not targets:
             return int(HTTPStatus.NOT_FOUND), {"error": f"未找到曲目 {set_id} 的相关文件"}
@@ -923,6 +923,54 @@ class JobManager:
         with self._lock:
             return set(self._live_set_jobs.keys())
 
+    def submit_fill(self, set_id: str) -> tuple[int, dict]:
+        """Queue local translation only. Never create a track or re-upload its files."""
+        if not SET_ID_RE.fullmatch(set_id):
+            return 400, {"error": "无效的曲目编号"}
+        if not set_id.startswith("custom_"):
+            return 403, {"error": "仅支持为自己导入的曲目补译"}
+        path = DATA_DIR / f"{set_id}.json"
+        with BOUNDARY_LOCK:
+            if self.is_set_busy(set_id):
+                return 409, {"error": "该曲目正在处理中，请等待任务完成"}
+            try:
+                data = json.loads(path.read_text(encoding="utf-8-sig"))
+            except FileNotFoundError:
+                return 404, {"error": "找不到对应的曲目数据"}
+            except (ValueError, OSError):
+                return 400, {"error": "无法读取曲目数据，请核对文件"}
+            if not isinstance(data, dict) or data.get("set_id") != set_id:
+                return 400, {"error": "曲目数据与编号不匹配"}
+            source, target = data.get("source_lang"), data.get("target_lang")
+            if not all(isinstance(code, str) and code in BY_CODE for code in (source, target)):
+                return 400, {"error": "曲目缺少有效的原文或译文语种"}
+            if source == target:
+                return 400, {"error": "原文和译文语种相同，无需补译"}
+            segments = data.get("segments")
+            if not isinstance(segments, list) or not all(
+                isinstance(s, dict) and isinstance(s.get("en"), str) and isinstance(s.get("zh") or "", str)
+                for s in segments
+            ):
+                return 400, {"error": "曲目字幕格式无效"}
+            if not any(s["en"].strip() and not (s.get("zh") or "").strip() for s in segments):
+                return 400, {"error": "没有需要补译的句子"}
+            audio_rel = str(data.get("audio_rel") or "").replace("\\", "/")
+            audio = (resolve_safe_path(UPLOADS_DIR, audio_rel[len("uploads/"):])
+                     if audio_rel.startswith("uploads/") else None)
+            if audio is None or not audio.is_file() or audio.suffix.lower() not in ALLOWED_AUDIO_EXTS:
+                return 404, {"error": "找不到对应的音频文件"}
+            model = inspect_local_translation_model()
+            if not model["ok"]:
+                return 400, {"error": model["message"]}
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + secrets.token_hex(6)
+            job = self.submit(
+                job_id="job_" + stamp, set_id=set_id, title=str(data.get("title") or set_id),
+                source_filename=str(data.get("source_filename") or audio.name),
+                audio_path=audio, audio_rel=audio_rel, source_lang=source, target_lang=target,
+                translate_mode="local", local_model_path=model["path"], fill_missing=True,
+            )
+        return 202, job
+
     def submit(
         self,
         *,
@@ -943,10 +991,11 @@ class JobManager:
         transcript_file: pathlib.Path | None = None,
         translation_file: pathlib.Path | None = None,
         questions_file: pathlib.Path | None = None,
+        fill_missing: bool = False,
     ) -> dict:
         JOBS_DIR.mkdir(parents=True, exist_ok=True)
         now_iso = datetime.now().isoformat(timespec="seconds")
-        import_mode = document_text.import_mode(transcript_file)
+        import_mode = "fill" if fill_missing else document_text.import_mode(transcript_file)
         initial = {
             "source_lang": source_lang,
             "detected_lang": "" if source_lang == "auto" else source_lang,
@@ -969,10 +1018,12 @@ class JobManager:
             "created_at": now_iso,
             "updated_at": now_iso,
         }
+        if fill_missing:
+            initial.update(kind="fill", message="已加入本地补译队列")
         status_path = JOBS_DIR / f"{job_id}.json"
-        atomic_write_json(status_path, initial)
 
         task = {
+            "fill_missing": fill_missing,
             "source_lang": source_lang,
             "target_lang": target_lang,
             "transcript_file": transcript_file,
@@ -991,14 +1042,20 @@ class JobManager:
             "api_model": api_model,
             "status_path": status_path,
         }
+        self._ensure_worker()
         with self._lock:
+            # Pollers must not reconcile a new status before the job is registered.
+            atomic_write_json(status_path, initial)
             self._live_job_ids.add(job_id)
             self._live_set_jobs[set_id] = job_id
-        self._ensure_worker()
         self._queue.put(task)
         return initial
 
     def _read_and_reconcile_job(self, path: pathlib.Path) -> dict | None:
+        # Take the liveness snapshot before reading: a worker can finish and
+        # remove its ID between the file read and the liveness check.
+        with self._lock:
+            is_live = path.stem in self._live_job_ids
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
@@ -1006,13 +1063,12 @@ class JobManager:
         job_id = str(data.get("job_id") or path.stem)
         status = data.get("status")
         if status in ("queued", "running"):
-            with self._lock:
-                is_live = job_id in self._live_job_ids
             if not is_live:
                 data["status"] = "error"
                 data["stage"] = "error"
                 data["message"] = "任务已中断"
-                data["error"] = "服务曾经重启或退出，该后台导入任务已中断，请重新导入。"
+                data["error"] = ("本地补译已中断，请重试。" if data.get("kind") == "fill"
+                                 else "服务曾经重启或退出，该后台导入任务已中断，请重新导入。")
                 data["updated_at"] = datetime.now().isoformat(timespec="seconds")
                 for leftover in JOBS_DIR.glob(f"{job_id}_*"):
                     if leftover.is_file():
@@ -1072,6 +1128,8 @@ class JobManager:
                     "--source-lang", task["source_lang"],
                     "--target-lang", task["target_lang"],
                 ]
+                if task["fill_missing"]:
+                    cmd.append("--fill-missing")
                 for key in ("transcript_file", "translation_file", "questions_file"):
                     if task.get(key):
                         cmd.extend(["--" + key.replace("_", "-"), str(task[key])])
@@ -1090,6 +1148,9 @@ class JobManager:
                     env[cache_var] = str(cache_dir)
                 if task["api_key"]:
                     env["IMPORT_API_KEY"] = task["api_key"]
+                if task["fill_missing"]:
+                    env.pop("IMPORT_API_KEY", None)
+                    env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
 
                 proc = subprocess.run(
                     cmd,
@@ -1109,6 +1170,8 @@ class JobManager:
                         except Exception:
                             cur = {}
                     if cur.get("status") != "error":
+                        if task["fill_missing"]:
+                            cur["kind"] = "fill"
                         err_tail = (proc.stderr or proc.stdout or f"进程退出码 {proc.returncode}").strip()[-600:]
                         cur.update(
                             {
@@ -1128,6 +1191,8 @@ class JobManager:
                     cur = json.loads(status_path.read_text(encoding="utf-8")) if status_path.is_file() else {}
                 except Exception:
                     cur = {}
+                if task["fill_missing"]:
+                    cur["kind"] = "fill"
                 cur.update(
                     {
                         "job_id": job_id,
@@ -1150,7 +1215,7 @@ class JobManager:
                             pass
                 # Clean up orphaned uploaded audio if generation failed before producing data JSON
                 data_path = DATA_DIR / f"{set_id}.json"
-                if not data_path.is_file():
+                if not task["fill_missing"] and not data_path.is_file():
                     remove_set_project_assignment(set_id)
                     if audio_path.is_file():
                         try:
@@ -1311,6 +1376,19 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
 
         if raw_path == "/api/import":
             self._handle_import_post(query)
+            return
+
+        if raw_path.startswith("/api/sets/") and raw_path.endswith("/fill-translations"):
+            if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Length", "0") != "0":
+                self.close_connection = True
+                self._send_error_json(400, "补译不需要上传文件或参数")
+                return
+            try:
+                status, result = JOB_MANAGER.submit_fill(raw_path[len("/api/sets/"):-len("/fill-translations")])
+            except OSError:
+                self._send_error_json(500, "无法启动补译任务，请检查本地文件和可用空间")
+                return
+            self._send_json(status, result)
             return
 
         if raw_path.startswith("/api/sets/") and raw_path.endswith("/questions"):
@@ -1549,6 +1627,8 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
 
         try:
             with BOUNDARY_LOCK:
+                if JOB_MANAGER.is_set_busy(set_id):
+                    return reject(409, "该曲目正在后台处理中，请稍后再试")
                 payload = json.loads(data_path.read_text(encoding="utf-8"))
                 segments = payload.get("segments") or []
                 for seg in segments:
@@ -1589,6 +1669,9 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
             with BOUNDARY_LOCK:
                 payload = json.loads(path.read_text(encoding="utf-8"))
                 if "pause_skips" not in payload:
+                    if JOB_MANAGER.is_set_busy(set_id):
+                        self._send_error_json(409, "该曲目正在后台处理中，请稍后再试", send_body)
+                        return
                     if not _resolve_existing_audio_rel(payload.get("audio_rel")):
                         self._send_error_json(404, "找不到音频文件", send_body)
                         return

@@ -24,7 +24,6 @@ for _cache_var in ("HF_HOME", "HUGGINGFACE_HUB_CACHE", "MODELSCOPE_CACHE", "TORC
     os.environ.setdefault(_cache_var, str(LOCAL_CACHE_DIR))
 
 import numpy as np
-import torch
 
 DATA_DIR = PLAYER_DIR / "data"
 SUBTITLES_DIR = PLAYER_DIR / "subtitles"
@@ -39,6 +38,7 @@ import question_parser
 import text_align
 from languages import BY_CODE, SOURCES, join_text, language_name
 import transcribe_all as ta
+from translation_quality import clean_translation, local_messages, translate_once, translation_script_ok
 
 TERM_PUNCT_RE = re.compile(r'[.!?。！？]["\'”’」』）\)\]]*$')
 Q_HEAD_RE = re.compile(r"^Question\s+\d+\.?$", re.I)
@@ -193,6 +193,10 @@ def transcribe_slices(
     anchors=None,
     on_language=None,
 ) -> list[dict]:
+    if not audio.size or not np.any(audio):
+        raise ValueError("录音中没有声音，请检查音频文件。")
+    import torch
+
     sub_slices: list[tuple[float, float]] = []
     for st, en in regions:
         sub_slices.extend(split_region_recursive(audio, st, en, max_dur=24.0))
@@ -231,6 +235,8 @@ def transcribe_slices(
 
         total_slices = len(sub_slices)
         for idx, (r_st, r_en) in enumerate(sub_slices, 1):
+            # Only compare cues at a real slice boundary; repeated dialogue is legitimate.
+            first_in_slice = True
             i0 = max(0, int(r_st * ta.SR))
             i1 = min(audio.size, int(r_en * ta.SR))
             if i1 - i0 < int(0.15 * ta.SR):
@@ -292,6 +298,13 @@ def transcribe_slices(
                     if dur_p < 1.5 and HALLUCINATION_RE.match(p_txt):
                         if slice_mean_rms(audio, piece["start"], piece["end"]) <= silence_thr * 1.4:
                             continue
+                    if first_in_slice and raw_segments:
+                        last = raw_segments[-1]
+                        if last["end"] > piece["start"] and ta.clean_text(last["en"]).casefold() == p_txt.casefold():
+                            last["end"] = max(last["end"], piece["end"])
+                            first_in_slice = False
+                            continue
+                    first_in_slice = False
                     raw_segments.append(piece)
 
             if on_progress is not None:
@@ -314,7 +327,7 @@ def transcribe_slices(
         if cleaned:
             last = cleaned[-1]
             same_txt = en_txt.lower() == last["en"].lower()
-            near_overlap = (s["start"] - last["start"]) < 1.6 or s["start"] < last["end"] - 0.15
+            near_overlap = s["start"] < last["end"] - 0.15
             if same_txt and near_overlap:
                 continue
         st = max(prev_end, float(s["start"]))
@@ -468,30 +481,6 @@ def merge_complete_sentences(segs: list[dict], duration: float, source_lang="en"
     return merged
 
 
-def clean_translation(text: str) -> str:
-    txt = text.strip()
-    txt = re.sub(r"\s+", " ", txt)
-    if (txt.startswith("“") and txt.endswith("”")) or (txt.startswith('"') and txt.endswith('"')):
-        inner = txt[1:-1].strip()
-        if inner and "“" not in inner and '"' not in inner:
-            txt = inner
-    return txt.strip()
-
-
-def translation_script_ok(source: str, translated: str, target_lang: str) -> bool:
-    """Catch empty translations and clear wrong-script output, not names or short labels."""
-    if not translated.strip():
-        return False
-    # Acronyms, numbers and names often stay in Latin script in a translated subtitle.
-    if sum(c.isalpha() for c in source) < 8 or len(source.split()) < 2 and source.isascii():
-        return True
-    expected = {
-        "zh": r"[\u3400-\u9fff]", "ja": r"[\u3400-\u9fffぁ-ヿ]",
-        "ko": r"[가-힣]", "ru": r"[А-Яа-яЁё]",
-    }.get(target_lang, r"[a-zA-ZÀ-ÿ]")
-    return bool(re.search(expected, translated))
-
-
 def _resolve_local_translation_dir(model_dir: pathlib.Path | str | None) -> pathlib.Path:
     if model_dir and str(model_dir).strip():
         return pathlib.Path(model_dir).resolve()
@@ -537,6 +526,7 @@ def translate_local_qwen(
         except Exception:
             is_seq2seq = False
 
+    import torch
     from transformers import AutoModelForCausalLM, AutoModelForSeq2SeqLM, AutoTokenizer
 
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -605,14 +595,8 @@ def translate_local_qwen(
             prompts = []
             for seg in batch:
                 original = seg["en"]
-                if retry:
-                    original = (f"把以下字幕翻译为{language_name(target_lang)}，请用目标语言书写，"
-                                f"不要复述原文。只输出译文：\n{original}")
                 if has_chat_template:
-                    messages = [
-                        {"role": "system", "content": translation_prompt(source_lang, target_lang)},
-                        {"role": "user", "content": original},
-                    ]
+                    messages = local_messages(original, source_lang, target_lang, retry)
                     prompts.append(
                         tokenizer.apply_chat_template(
                             messages, tokenize=False, add_generation_prompt=True
@@ -623,18 +607,23 @@ def translate_local_qwen(
 
             inputs = tokenizer(prompts, return_tensors="pt", padding=True).to(device)
             input_len = inputs["input_ids"].shape[1]
+            # Bound runaway decoding on tiny cues without truncating the source.
+            max_tokens = min(256, max(48, 3 * max(len(s["en"]) for s in batch) + 24))
             with torch.inference_mode():
                 out = model.generate(
                     **inputs,
-                    max_new_tokens=256,
+                    max_new_tokens=max_tokens,
                     do_sample=False,
                     pad_token_id=tokenizer.pad_token_id,
                 )
 
             gen_tokens = out[:, input_len:]
             decoded = tokenizer.batch_decode(gen_tokens, skip_special_tokens=True)
-            for seg, zh in zip(batch, decoded):
-                seg["zh"] = clean_translation(zh)
+            eos = model.generation_config.eos_token_id
+            stops = set(eos if isinstance(eos, (tuple, list)) else [eos])
+            for seg, zh, tokens in zip(batch, decoded, gen_tokens):
+                capped = len(tokens) == max_tokens and not stops.intersection(tokens.tolist())
+                seg["zh"] = "" if capped else clean_translation(zh)
 
         batch_size = 12 if device.startswith("cuda") else 4
         total = len(segs)
@@ -768,6 +757,62 @@ def translate_openai_api(
             on_progress(min(total, start_idx + len(batch)), total)
 
 
+def fill_translations(args: argparse.Namespace) -> int:
+    """Run in the existing serial worker; do not decode audio or replace user translations."""
+    status_path = pathlib.Path(args.status_file) if args.status_file else None
+    info = dict(kind="fill", source_lang=args.source_lang, target_lang=args.target_lang)
+
+    def report(state, percent, message, error=None):
+        write_status(status_path, job_id=args.job_id, set_id=args.set_id, title=args.title,
+                     status=state, stage="translating" if state == "running" else state,
+                     progress=percent, message=message, error=error, metadata=info)
+
+    try:
+        if not re.fullmatch(r"custom_[a-z0-9_-]{3,64}", args.set_id) or args.translate_mode != "local":
+            raise ValueError("仅支持为导入曲目进行本地补译")
+        data_path = DATA_DIR / (args.set_id + ".json")
+        sub_path = SUBTITLES_DIR / (args.set_id + ".srt")
+        original = data_path.read_bytes()
+        data = json.loads(original.decode("utf-8-sig"))
+        rows = data["segments"]
+        src, tgt = data.get("source_lang"), data.get("target_lang")
+        if data.get("set_id") != args.set_id or not src or tgt not in BY_CODE or src == tgt:
+            raise ValueError("请检查曲目和语种")
+        missing = [s for s in rows if s.get("en", "").strip() and not (s.get("zh") or "").strip()]
+        if not missing:
+            raise ValueError("没有需要补译的句子")
+        report("running", 3, f"正在本地补译 {len(missing)} 句…")
+        translate_once(missing, translate_local_model,
+                       progress=lambda done, total: report("running", 5 + int(done * 90 / total),
+                                                          f"正在本地补译（{done}/{total}）"),
+                       model_dir=args.local_model_path, source_lang=src, target_lang=tgt)
+        count = sum(bool((s.get("zh") or "").strip()) for s in missing)
+        info.update(translated_count=count, missing_translations=len(missing)-count)
+        if count:
+            data["missing_translations"] = len(missing)-count
+            if data_path.read_bytes() != original:
+                raise ValueError("曲目内容有更新，请重新补译")
+            previous = sub_path.read_bytes() if sub_path.exists() else None
+            atomic_write_text(sub_path, export_srt.segments_to_srt(rows))
+            try:
+                if data_path.read_bytes() != original:
+                    raise ValueError("曲目内容有更新，请重新补译")
+                atomic_write_text(data_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            except Exception:
+                if previous is None:
+                    sub_path.unlink(missing_ok=True)
+                else:
+                    tmp = sub_path.with_suffix(".srt.rollback")
+                    tmp.write_bytes(previous)
+                    os.replace(tmp, sub_path)
+                raise
+        report("done", 100, f"已补译 {count} 句，仍缺 {len(missing)-count} 句")
+        return 0
+    except Exception as exc:
+        report("error", 0, "补译失败", str(exc))
+        return 1
+
+
 def run_pipeline(args: argparse.Namespace) -> int:
     warnings.filterwarnings("ignore")
 
@@ -821,7 +866,13 @@ def run_pipeline(args: argparse.Namespace) -> int:
             report("running", "transcribing", 18 + int(38 * done / total),
                    f"正在识别语音与时间戳（{done}/{total} 片段）...", duration=duration)
 
-        if mode != "subtitle" or args.source_lang == "auto":
+        if mode == "subtitle" and args.source_lang == "auto":
+            # A clear timed transcript needs neither the ASR network nor its framework.
+            hint = text_align.timed_language(rows)
+            if hint:
+                metadata["detected_lang"] = hint
+                metadata["language_source"] = "subtitle"
+        if mode != "subtitle" or not metadata["detected_lang"]:
             report("running", "transcribing", 16, "正在检测语音并加载 Whisper 模型...")
             anchors = [] if mode == "aligned" else None
             raw = transcribe_slices(audio, duration, ta.detect_vad_regions(audio, duration),
@@ -836,7 +887,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
         elif mode == "aligned":
             if not anchors:
                 raise ValueError("未识别到可用于原文对齐的语音，请检查音频或指定原文语言")
-            rows = tag_segments(text_align.align_script(rows, anchors, duration))
+            rows = tag_segments(text_align.align_script(rows, anchors, duration, stats=metadata))
         else:
             rows = tag_segments(text_align.clamp(rows, duration))
 
@@ -860,7 +911,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
         if pending and args.translate_mode != "none":
             report("running", "translating", 66, f"正在翻译 {len(pending)} 句...", duration=duration)
             if args.translate_mode == "local":
-                translate_local_model(pending, model_dir=args.local_model_path, on_progress=on_progress, **pair)
+                translate_once(pending, translate_local_model, progress=on_progress,
+                               model_dir=args.local_model_path, **pair)
             elif args.translate_mode == "openai":
                 translate_openai_api(pending, args.api_base or "https://api.openai.com/v1",
                                      os.environ.get("IMPORT_API_KEY", "").strip(),
@@ -872,6 +924,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 s["zh"] = ""
             metadata["missing_translations"] = len(missing)
 
+        if lang != args.target_lang and (args.translate_mode != "none" or supplied):
+            metadata["missing_translations"] = sum(not (r["zh"] or "").strip() for r in rows)
         report("running", "exporting", 96, "正在保存字幕和时间轴...", duration=duration)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         SUBTITLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -887,6 +941,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
             "translate_mode": args.translate_mode,
             **pair,
             "import_mode": mode,
+            **{k: metadata[k] for k in ("alignment_match_ratio", "language_source", "missing_translations")
+               if k in metadata},
             "pause_skips": skips,
             "segments": rows,
             "questions": questions,
@@ -944,8 +1000,9 @@ def main() -> int:
     parser.add_argument("--transcript-file", default="")
     parser.add_argument("--translation-file", default="")
     parser.add_argument("--questions-file", default="")
+    parser.add_argument("--fill-missing", action="store_true", help="Fill only untranslated custom cues")
     args = parser.parse_args()
-    return run_pipeline(args)
+    return fill_translations(args) if args.fill_missing else run_pipeline(args)
 
 
 if __name__ == "__main__":

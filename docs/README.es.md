@@ -1,82 +1,125 @@
-# Sync Listening Player · Práctica de comprensión auditiva
+<div align="center">
+  <img src="banner.png" alt="Sync Listening Player" width="100%" />
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [Русский](README.ru.md)
+  <p>
+    <a href="../README.md">English</a> &middot;
+    <a href="README.zh-CN.md">简体中文</a> &middot;
+    <a href="README.ja.md">日本語</a> &middot;
+    <a href="README.ko.md">한국어</a> &middot;
+    <a href="README.fr.md">Français</a> &middot;
+    <a href="README.de.md">Deutsch</a> &middot;
+    <strong>Español</strong> &middot;
+    <a href="README.ru.md">Русский</a>
+  </p>
 
-**[Descargar el instalador sin conexión para Windows 10/11 (x64) · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
+  <p>
+    Reproductor sin conexión de escucha intensiva frase por frase para exámenes de idiomas, pódcasts, entrevistas y shadowing.<br />
+    Importa tus propios audios —con o sin transcripción— para obtener subtítulos sincronizados, traducción local, escucha a ciegas y cuestionarios.
+  </p>
 
-Se requiere Windows 10 (versión 2004 o posterior) o Windows 11 de 64 bits (x64). Para la transcripción y la traducción sin conexión se recomiendan 16 GB de RAM.
+  <table>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Descargar instalador sin conexión para Windows x64 (v1.0.2 &middot; ~1,92 GB)</strong></a><br />
+        <sub>Entorno CPU integrado + modelos cuantizados Whisper y Qwen &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <sub>Windows 10 (2004+) / Windows 11 x64 &middot; Se recomiendan 10 GB libres en disco y 16 GB de RAM</sub><br />
+        <sub><strong>Interfaz en chino simplificado</strong> &middot; Transcripción y traducción en 8 idiomas (ES, EN, ZH, JA, KO, FR, DE, RU)</sub>
+      </td>
+    </tr>
+  </table>
+</div>
 
-**En Windows:** reserva 10 GB de espacio libre. Descarga el único archivo EXE, haz doble clic en él y sigue los pasos del instalador. La biblioteca estará vacía al principio. Pulsa **导入音频** (Importar audio) para añadir tu propia grabación.
+<br />
 
-El instalador incluye el entorno de ejecución para CPU, los modelos cuantizados Whisper y Qwen y los componentes para leer documentos. Instala WebView2 si hace falta. Para transcribir y traducir en tu equipo no tienes que instalar Python ni descargar modelos por separado, ni introducir una clave de API.
+![Anuncio de estación con subtítulos bilingües sincronizados y preguntas de comprensión auditiva](player.png)
 
-Practica frase por frase con tus propias grabaciones. Haz clic en una línea para volver a escucharla, oculta el texto en la primera escucha y marca con una estrella las frases difíciles para repetirlas después. El reproductor funciona en tu equipo, en el navegador o en una ventana de Windows.
+> **Nota sobre la interfaz:** La interfaz de la aplicación está en **chino simplificado**. La transcripción y la traducción admiten 8 idiomas: español, inglés, chino, japonés, coreano, francés, alemán y ruso. Esta guía incluye las etiquetas exactas en chino para localizar cada botón fácilmente.
 
-**Idiomas de transcripción y traducción:** español, inglés, chino, japonés, coreano, francés, alemán y ruso. La interfaz está en chino simplificado. Para que puedas localizar cada botón, la guía incluye su nombre en chino.
+## Inicio rápido
 
-![Anuncio de una estación con subtítulos sincronizados en inglés y chino y preguntas de comprensión](player.png)
+1. **Instalar:** Descarga `SyncListeningPlayer-1.0.2-Windows-x64.exe`, haz doble clic y sigue el asistente. Incluye su propio entorno CPU, los modelos cuantizados Whisper y Qwen, lectores de documentos e instala WebView2 si hace falta —sin instalar Python aparte, descargar modelos ni usar claves API.
+2. **Importar tu audio:** La biblioteca empieza vacía (no incluye grabaciones ni colecciones de terceros). Haz clic en **导入音频** (Importar audio), elige un archivo de audio y, si lo deseas, un proyecto.
+   - **Sin transcripción previa:** Funciona directamente solo con audio: detecta el idioma, genera marcas de tiempo por frase y traduce en local.
+   - **¿Ya tienes transcripción o subtítulos?** Añade un documento de texto o un archivo `SRT`/`VTT` en **完整原文** (Transcripción). Los archivos `SRT`/`VTT` con alta confianza reutilizan sus marcas de tiempo y evitan volver a ejecutar Whisper. Añade tu propia traducción en **完整译文** (Traducción) para alinearla en lugar de traducir automáticamente.
+   - **Modo de traducción:** Cuando se detecta un modelo local, la primera importación selecciona por defecto **自动生成双语（本地翻译）** (Traducción bilingüe local). Cambia a **仅原文和时间轴** (Solo texto y marcas de tiempo) si no necesitas traducción, o elige **自定义在线翻译（OpenAI 兼容 API）** para usar una API externa.
+3. **Empezar a practicar:** Haz clic en **开始导入生成** (Iniciar importación). Pulsa cualquier frase para reproducirla desde el principio. Si te desplazas manualmente, el seguimiento automático se reanuda tras 8 segundos de inactividad (o pulsa **回到当前句**).
 
-## Primera sesión
+### Formatos admitidos
 
-1. Pulsa **导入音频** (Importar audio), elige una grabación y, si quieres, selecciona un proyecto.
-2. Si ya tienes un archivo SRT o VTT, añádelo en **完整原文** (Transcripción), indica manualmente el idioma de la grabación y deja desactivada la traducción automática. Así se usan las marcas de tiempo del archivo sin descargar modelos.
-3. Pulsa **开始导入生成** (Iniciar importación). Cuando aparezcan los subtítulos, haz clic en la frase que quieras escuchar. Si te desplazas por el texto, la vista vuelve a la frase en curso tras ocho segundos de inactividad.
+| Entrada | Límite | Formatos admitidos |
+| --- | --- | --- |
+| Audio | Hasta 250 MB | `MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `AAC`, `MP4`, `WebM`, `Opus` |
+| Transcripción / Traducción | Hasta 20 MB cada una | `TXT`, `DOCX`, `DOC`, `PDF` con texto seleccionable (hasta 300 páginas), `SRT`, `VTT` |
+| Preguntas y explicaciones | Hasta 20 MB (o pegar texto) | `TXT`, `Markdown (.md)`, `JSON`, `DOCX`, `DOC`, `PDF` con texto seleccionable |
 
-| Archivo | Formatos admitidos |
-| --- | --- |
-| Audio, hasta 250 MB | MP3, M4A, WAV, FLAC, OGG, AAC, MP4, WebM, Opus |
-| Transcripción o traducción, hasta 20 MB por archivo | TXT, DOCX, DOC, PDF con texto seleccionable, SRT, VTT |
-| Preguntas, hasta 20 MB | TXT, Markdown (.md), JSON, DOCX, DOC, PDF con texto seleccionable |
+Aplica OCR primero a los PDF escaneados.
 
-Los PDF admiten hasta 300 páginas. Si el documento está escaneado, aplica primero el reconocimiento óptico de caracteres (OCR). Si añades tu propia traducción en **完整译文** (Traducción), el programa la sincroniza con el original y omite la traducción automática.
+### Privacidad y procesamiento sin conexión
 
-Para traducir, elige el idioma de destino y **本地模型离线翻译** (Traducción sin conexión). Si solo quieres la transcripción, deja la opción de traducción predeterminada.
+En modo local todo se ejecuta en tu equipo (ventana de escritorio en Windows o navegador local) y ni el audio ni el texto salen del ordenador. El texto solo se envía por red si eliges explícitamente **自定义在线翻译（OpenAI 兼容 API）** y configuras un proveedor. Conviene revisar nombres propios y términos técnicos en los resultados automáticos.
 
-En modo local, el audio y el texto permanecen en tu equipo. Si eliges una API de traducción compatible con OpenAI, el texto que se va a traducir se envía al proveedor que configures. Revisa los nombres propios y los términos técnicos.
+## Funciones destacadas y novedades de v1.0.2
 
-## Añadir preguntas
+- **Traducción local predeterminada en la primera importación:** Selecciona automáticamente **自动生成双语（本地翻译）** si hay un modelo local disponible; si no, vuelve a **仅原文和时间轴**.
+- **Completar solo las frases sin traducir:** En pistas importadas con líneas pendientes, pulsa **本地补译** en modo bilingüe para traducir en local únicamente las frases vacías, conservando traducciones existentes, marcas de tiempo y preguntas.
+- **Pausa tras cada frase (`逐句暂停`):** Pausa automáticamente al terminar cada frase —ideal para shadowing, dictado y repaso detallado. Pulsa `Space` para continuar con la siguiente.
+- **Modo de escucha a ciegas mejorado (`盲听`):** Al pulsar una tarjeta oculta solo se repite el audio sin descubrir el texto; utiliza el icono del ojo en cada tarjeta para mostrar u ocultar esa frase.
+- **Importación rápida de SRT / VTT fiables:** Los subtítulos `SRT`/`VTT` con alta confianza de idioma omiten el reconocimiento completo con Whisper, calibran los límites de voz reales y separan automáticamente subtítulos bilingües.
+- **Alineación de textos largos:** La alineación secuencial por tokens sincroniza transcripciones largas (`TXT`, `DOCX`, `DOC`, `PDF` de texto) con las marcas de tiempo de Whisper sin alterar tu redacción original.
+- **Útil también sin texto original:** Con solo un archivo de audio ya obtienes subtítulos sincronizados por frase y traducción local opcional.
 
-Adjunta un cuestionario al importar el audio o pulsa **上传题目/解析** (Añadir preguntas y explicaciones) en una grabación existente. Numera las preguntas e identifica las opciones con letras. La respuesta correcta, la marca de tiempo y la explicación son opcionales. Conserva las etiquetas en inglés del ejemplo.
+## Practicar con preguntas
+
+Adjunta un cuestionario al importar o haz clic en **+ 上传题目/解析** (Subir preguntas/explicaciones) en una pista existente (**更新题目** en el panel permite actualizar o vaciar). Conserva la numeración y las letras de las opciones; la respuesta, ubicación y explicación son opcionales. Mantén las etiquetas en inglés del ejemplo:
 
 ```text
 1. ¿De qué andén saldrá el tren?
-A) Del andén dos.
-B) Del andén cuatro.
+A) Andén dos.
+B) Andén cuatro.
 Answer: B
 Location: 00:10
-Explanation: El tren saldrá del andén cuatro en lugar del dos.
+Explanation: La salida cambió del andén dos al andén cuatro.
 ```
 
-Ajusta la marca de tiempo a tu grabación. **核对答案** solo puntúa las preguntas que tengan una respuesta de referencia. **跳到定位句** reproduce el fragmento correspondiente. Si no hay preguntas, el panel permanece oculto.
+Indica en `Location` una marca de tiempo o una cita de la grabación. **核对答案** (Comprobar respuestas) califica solo las preguntas con respuesta de referencia y **跳到定位句** (Ir a la frase clave) reproduce la frase correspondiente. Si no hay preguntas, el panel derecho permanece oculto automáticamente.
 
-## Reproducción y biblioteca
+## Atajos de teclado y gestión de biblioteca
 
 | Teclas | Acción |
 | --- | --- |
-| `Espacio` · `E` | Reproducir o pausar · Volver a escuchar la frase |
-| `K` / `J` · `←` / `→` | Frase anterior / siguiente · Retroceder / avanzar cinco segundos |
-| `R` · `A` / `B` · `Esc` | Repetir una frase · Marcar los extremos del bucle · Quitar el intervalo |
-| `[` / `]` · `1`–`4` | Ajustar la velocidad · Ambos idiomas, original, traducción, texto oculto |
-| `/` · `?` | Buscar en los subtítulos · Ver atajos de teclado |
+| `Space` · `E` | Reproducir / pausar (siguiente frase con **逐句暂停**) · Repetir frase actual |
+| `↑` / `↓` o `K` / `J` | Frase anterior / siguiente |
+| `←` / `→` | Retroceder / avanzar 5 segundos |
+| `[` / `]` | Reducir / aumentar velocidad (`0.75x` – `1.5x`) |
+| `R` | Activar / desactivar bucle de frase (**单句循环**) |
+| `A` / `B` · `Esc` | Marcar inicio / fin A–B · Limpiar bucle y búsqueda |
+| `1`–`4` | Bilingüe (**双语**) / Solo original / Solo traducción / Escucha a ciegas (**盲听**) |
+| `/` · `?` | Buscar en subtítulos · Mostrar / ocultar atajos |
 
-En **管理曲库** (Gestionar biblioteca) puedes mover grabaciones entre proyectos. Al eliminar un proyecto, las grabaciones quedan sin clasificar. Al eliminar una grabación, se borran su copia en la biblioteca y sus subtítulos. Descarga antes el archivo `.srt` si quieres conservarlo.
+- **Favoritos y repaso intensivo:** Marca con estrella las frases difíciles y usa **只看收藏** (Solo favoritos) junto con **循环收藏句** (Bucle de favoritos) para repetir solo esas líneas.
+- **Proyectos y exportación:** Usa **新建项目** (Nuevo proyecto) y **管理曲库** (Gestionar biblioteca) para organizar, mover por lotes o eliminar pistas. Eliminar un proyecto deja sus pistas sin categoría; eliminar una pista borra su copia y sus subtítulos —pulsa **.srt** antes si quieres conservar los subtítulos bilingües.
 
-## Preguntas frecuentes
+## Preguntas frecuentes y ubicación de datos
 
-- **¿Dónde se guarda la biblioteca?** La carpeta predeterminada de instalación en Windows es `%LOCALAPPDATA%\Programs\SyncListeningPlayer`. Si ejecutas el código fuente, los archivos están en `listening_player/`. Al desinstalar la aplicación se conservan la biblioteca y los ajustes, pero conviene guardar antes una copia de `uploads/`, `data/`, `subtitles/` y `library_projects.json`. Los favoritos, las respuestas y el punto de reproducción se guardan en el perfil del navegador o de la aplicación.
-- **¿Por qué necesito Whisper si ya tengo subtítulos?** Con SRT o VTT, elige el idioma manualmente en lugar de usar la detección automática. Para sincronizar texto sin marcas de tiempo sí hace falta Whisper.
-- **¿Cómo salto las instrucciones del examen?** **隐藏说明** oculta las instrucciones detectadas y omite su audio. **跳过答题停顿** salta las pausas de respuesta detectadas. La grabación no se modifica.
+- **¿Dónde se guarda mi biblioteca?** Con el instalador de Windows se guarda por defecto en `%LOCALAPPDATA%\Programs\SyncListeningPlayer`; desde código fuente, en `listening_player/`. Desinstalar conserva tu biblioteca y ajustes, pero conviene respaldar `uploads/`, `data/`, `subtitles/` y `library_projects.json`. Los favoritos, respuestas y posiciones de reproducción se guardan en el perfil del navegador o la app de escritorio.
+- **¿Por qué un archivo SRT / VTT activó Whisper igualmente?** Si el subtítulo es muy corto o la detección automática de idioma resulta ambigua, selecciona manualmente el idioma hablado. Las transcripciones sin marcas de tiempo siempre requieren Whisper para la alineación.
+- **¿Cómo saltar instrucciones de examen y pausas largas?** Activa **隐藏说明** (Ocultar instrucciones) para ocultar y saltar las indicaciones detectadas, y **跳过答题停顿** (Saltar pausas de respuesta) para omitir silencios largos entre preguntas. Ninguna opción modifica el audio original.
 
-## Solo para ejecutar el código fuente
+## Instalación desde el código fuente y desarrollo
 
-Si usaste el instalador de Windows, puedes omitir esta sección. Para ejecutar el código fuente necesitas Python 3.10 o posterior. El archivo de código fuente no incluye los pesos de los modelos ni grabaciones.
+Omite esta sección si utilizas el instalador sin conexión para Windows. Ejecutar desde el código fuente requiere **Python 3.10+**, y el repositorio no incluye pesos de modelos ni archivos de audio.
+
+<details>
+<summary><strong>Ejecutar desde el código fuente, descargar modelos, compilar la app de Windows y ejecutar pruebas</strong></summary>
+
+### 1. Clonar el repositorio y crear un entorno virtual
 
 ```sh
 git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
 cd sync-listening-player
 ```
 
-Crea y activa un entorno virtual. **Windows (símbolo del sistema, cmd):**
+**Windows (Símbolo del sistema):**
 
 ```bat
 python -m venv .venv
@@ -90,43 +133,47 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Instala las dependencias para leer documentos e importar audio y, a continuación, inicia el servidor local:
+### 2. Instalar dependencias e iniciar el servidor local
 
 ```sh
 python -m pip install -r requirements.txt -r requirements-asr.txt
 python listening_player/server.py --open
 ```
 
-El navegador abre `http://127.0.0.1:8765` de forma predeterminada. Si el puerto está ocupado, usa la dirección que aparece en la terminal. Pulsa `Ctrl+C` para detener el servidor. La importación de audio requiere las dependencias de audio, incluido PyTorch, aunque ya tengas subtítulos.
+El reproductor se abre en `http://127.0.0.1:8765` por defecto (si el puerto está ocupado, usa la dirección impresa en la terminal). Pulsa `Ctrl+C` para detenerlo. Las dependencias de importación incluyen PyTorch incluso cuando aportas subtítulos.
 
-## Descargar los modelos para la versión de código fuente
+### 3. Descargar modelos locales (versión desde fuente)
 
-Descarga Whisper una vez si solo tienes el audio, quieres detectar el idioma automáticamente o necesitas sincronizar un texto sin marcas de tiempo:
+Para importar solo audio, detectar el idioma automáticamente o alinear transcripciones sin marcas de tiempo, descarga Whisper una vez:
 
 ```sh
 python listening_player/scripts/download_models.py --model whisper
 ```
 
-Para traducir sin conexión, descarga también Qwen y elige **本地模型离线翻译** (Traducción local):
+Para traducción local sin conexión, descarga también Qwen y elige **自动生成双语（本地翻译）**:
 
 ```sh
 python listening_player/scripts/download_models.py --model qwen
 ```
 
-El programa descarga los modelos de ModelScope de forma predeterminada. Para usar Hugging Face, añade `--source huggingface` al final de cada comando. Los modelos se guardan en `listening_player/models/`. Si la transcripción usa otro entorno de Python, asigna a `LISTENING_ASR_PYTHON` la ruta de su intérprete.
+El script usa ModelScope por defecto; añade `--source huggingface` para descargar desde Hugging Face. Los modelos se guardan en `listening_player/models/`. Si tu worker ASR usa otro entorno de Python, apunta `LISTENING_ASR_PYTHON` a su ejecutable de Python.
 
-## Ejecutar, compilar y probar la aplicación de Windows desde el código fuente
+### 4. Aplicación de escritorio en Windows, compilación y pruebas
 
 ```sh
 python -m pip install -r requirements-desktop.txt
 python listening_player/desktop_app.py
 ```
 
-Para crear el ejecutable, usa `python listening_player/build_exe.py`. Deja el EXE en `listening_player/` junto a las carpetas `web/` y `scripts/`. La importación sigue usando el entorno de Python configurado anteriormente.
+Compila el ejecutable con `python listening_player/build_exe.py` y déjalo dentro de `listening_player/` junto a `web/` y `scripts/` (la importación de audio sigue usando el entorno Python anterior).
 
 ```sh
 python -m unittest discover -s listening_player/tests
 python listening_player/desktop_app.py --smoke-test
 ```
 
-El texto de la captura se escribió para esta demostración. Licencia del código: [MIT](../LICENSE).
+</details>
+
+---
+
+La captura de pantalla usa un guion de práctica original. El código fuente se publica bajo la [licencia MIT](../LICENSE). Las licencias de software de terceros y modelos incluidos en el instalador sin conexión para Windows figuran en [THIRD_PARTY_NOTICES.txt](../packaging/windows/notices/THIRD_PARTY_NOTICES.txt).

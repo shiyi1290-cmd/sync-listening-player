@@ -1606,7 +1606,7 @@ mark {
   font-size: 12.5px;
 }
 
-.transcript-container:not(.mode-zh) .seg-zh-empty {
+.transcript-container:not(.mode-zh) .seg-zh-empty:not(.missing-translation) {
   display: none;
 }
 
@@ -1631,7 +1631,6 @@ mark {
   transition: filter 0.16s ease;
 }
 
-.mode-blind .seg-card .seg-body:hover,
 .mode-blind .seg-card.revealed .seg-body {
   filter: none;
   user-select: text;
@@ -2303,6 +2302,26 @@ mark {
   border-radius: 8px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
+}
+
+#model-settings summary {
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#model-settings[open] summary,
+#model-settings .import-path-row {
+  margin-bottom: 6px;
+}
+
+#fill-translations-btn {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+#fill-translations-btn:disabled {
+  cursor: wait;
 }
 
 .import-path-row {

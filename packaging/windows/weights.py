@@ -10,6 +10,9 @@ import json
 import os
 import struct
 import zlib
+import subprocess
+import tempfile
+import shutil
 
 import numpy as np
 
@@ -69,14 +72,41 @@ def restore(raw, dtype):
     return matrix.astype('<f2').tobytes()
 
 
-def transform(source, output, packing):
+def _compact_windows(path):
+    """Compress the verified *installed* payload, never a source model or a whole directory."""
+    if os.name != 'nt':
+        return False
+    tool = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'compact.exe'
+    try:
+        # WOF can need a second representation while compacting. With little
+        # headroom keep the already valid, directly loadable file instead.
+        if shutil.disk_usage(path.parent).free < path.stat().st_size + 512 * 1024**2:
+            return False
+        proc = subprocess.run([str(tool), '/C', '/Q', '/EXE:LZX', str(path)],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=240, creationflags=subprocess.CREATE_NO_WINDOW)
+        return proc.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        # Non-NTFS volumes and older systems can use the normal file just as before.
+        return False
+
+
+def _verified(path, expected):
+    with path.open('rb') as fp:
+        return hashlib.file_digest(fp, 'sha256').digest() == expected
+
+
+def transform(source, output, packing, *, optimize=False):
     if packing and source.resolve() == output.resolve():
         raise ValueError('Input and output must differ')
     output.parent.mkdir(exist_ok=True, parents=True)
-    tmp = output.with_suffix(output.suffix + '.partial')
+    # A failed older install must not be able to block this one.
+    fd, name = tempfile.mkstemp(dir=output.parent, prefix=output.name + '.', suffix='.partial')
+    os.close(fd)
+    tmp = Path(name)
     digest = hashlib.sha256()
     try:
-        with source.open('rb') as inp, tmp.open('xb') as out:
+        with source.open('rb') as inp, tmp.open('wb') as out:
             if packing:
                 bits = BITS[source.parent.name]
                 out.write(MAGIC)
@@ -119,6 +149,20 @@ def transform(source, output, packing):
                 raise ValueError('Extra model data')
             out.flush()
             os.fsync(out.fileno())
+        if not packing:
+            if optimize:
+                _compact_windows(tmp)
+            # Compression is optional. If a driver interrupted the conversion,
+            # rebuild once without it. Never replace the working model on error.
+            try:
+                valid = _verified(tmp, digest.digest())
+            except OSError:
+                valid = False
+            if not valid and optimize:
+                tmp.unlink(missing_ok=True)
+                return transform(source, output, False, optimize=False)
+            if not valid:
+                raise ValueError('Installed model did not pass the final checksum')
         os.replace(tmp, output)
         print(output.name, output.stat().st_size, digest.hexdigest(), flush=True)
     except BaseException:
@@ -133,7 +177,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path, nargs='?')
     args = parser.parse_args()
     if args.operation == 'install':
-        args.output = args.source
+        args.output = args.source.with_name('model.safetensors')
     if not args.output:
         parser.error('missing output path')
-    transform(args.source, args.output, args.operation == 'pack')
+    transform(args.source, args.output, args.operation == 'pack', optimize=args.operation == 'install')

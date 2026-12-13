@@ -132,6 +132,7 @@
             <button id="single-loop-btn" class="tool-pill" type="button" title="单句循环 (R)">
               <span>单句循环</span><kbd>R</kbd>
             </button>
+            <button id="sentence-pause-btn" class="tool-pill" type="button" aria-pressed="false" title="每句播完自动暂停，按空格继续下一句">逐句暂停</button>
             <div class="ab-group">
               <button id="ab-set-a-btn" class="tool-pill" type="button" title="设置 A-B 循环起点 (A)">A</button>
               <button id="ab-set-b-btn" class="tool-pill" type="button" title="设置 A-B 循环终点 (B)">B</button>
@@ -149,7 +150,7 @@
               <button class="mode-btn active" data-mode="bilingual" type="button" title="双语显示 (1)">双语</button>
               <button id="mode-btn-source" class="mode-btn" data-mode="en" type="button" title="仅显示原文 (2)">仅英</button>
               <button id="mode-btn-target" class="mode-btn" data-mode="zh" type="button" title="仅显示译文 (3)">仅中</button>
-              <button class="mode-btn" data-mode="blind" type="button" title="盲听遮罩：点击或悬停揭示，支持重新遮罩 (4)">盲听</button>
+              <button class="mode-btn" data-mode="blind" type="button" title="盲听：点击卡片重听，点击眼睛显示或隐藏本句 (4)">盲听</button>
             </div>
 
             <button id="starred-filter-btn" class="tool-pill" type="button" title="仅显示收藏句">
@@ -170,6 +171,7 @@
         <div class="transcript-toolbar-left">
           <button id="hide-directions-btn" class="tool-pill" type="button" title="隐藏 Directions 答题说明卡片，并自动跳过对应的说明音频（不跳过题干）">隐藏说明</button>
           <span id="sentence-progress-tag" class="muted-tag hidden">0 / 0 句</span>
+          <button id="fill-translations-btn" class="tool-pill hidden" type="button" title="仅用本地模型补齐空白译文，保留已有译文和时间轴" aria-live="polite"></button>
           <button id="toolbar-add-questions-btn" class="tool-pill add-questions-pill hidden" type="button" title="为当前曲目上传或粘贴配套题目、答案与解析">+ 上传题目/解析</button>
         </div>
         <div class="transcript-toolbar-right">
@@ -357,9 +359,9 @@
         <div id="import-translate-section" class="import-form-group">
           <label for="import-translate-mode">自动翻译方式</label>
           <select id="import-translate-mode" class="import-select">
-            <option value="none" selected>仅生成原文与时间轴（极速）</option>
-            <option value="local">本地模型离线翻译（检测/可选模型路径）</option>
-            <option value="openai">自定义 OpenAI 兼容 API（如 DeepSeek / OpenAI）</option>
+            <option value="none" selected>仅原文和时间轴</option>
+            <option value="local">自动生成双语（本地翻译）</option>
+            <option value="openai">自定义在线翻译（OpenAI 兼容 API）</option>
           </select>
         </div>
 
@@ -368,16 +370,19 @@
         </div>
 
         <div id="import-local-model-fields" class="import-local-model-fields hidden">
-          <div class="import-form-group">
-            <label for="import-local-model-path">本地翻译模型目录</label>
-            <div class="import-path-row">
-              <input id="import-local-model-path" class="import-input" type="text" placeholder="自动检测默认路径，也可手动输入或浏览选择">
-              <button id="import-browse-model-btn" class="ghost-sm-btn import-inline-btn" type="button" title="打开系统文件夹选择器">浏览…</button>
-              <button id="import-check-model-btn" class="ghost-sm-btn import-inline-btn" type="button" title="检查该目录下是否存在可用翻译模型">检测</button>
+          <div id="import-local-model-status" class="model-status-box checking" role="status">正在检测本地翻译模型...</div>
+          <details id="model-settings">
+            <summary>更换本地模型</summary>
+            <div class="import-form-group">
+              <label for="import-local-model-path">本地翻译模型目录</label>
+              <div class="import-path-row">
+                <input id="import-local-model-path" class="import-input" type="text" placeholder="自动检测默认路径，也可手动输入或浏览选择">
+                <button id="import-browse-model-btn" class="ghost-sm-btn import-inline-btn" type="button" title="打开系统文件夹选择器">浏览…</button>
+                <button id="import-check-model-btn" class="ghost-sm-btn import-inline-btn" type="button" title="检查该目录下是否存在可用翻译模型">检测</button>
+              </div>
             </div>
-          </div>
-          <div id="import-local-model-status" class="model-status-box checking">正在检测本地翻译模型...</div>
-          <div id="import-model-candidates" class="model-candidates hidden"></div>
+            <div id="import-model-candidates" class="model-candidates hidden"></div>
+          </details>
         </div>
 
         <div id="import-api-fields" class="import-api-fields hidden">

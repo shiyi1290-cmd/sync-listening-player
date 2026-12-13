@@ -1,82 +1,125 @@
-# Sync Listening Player – Hörverstehen Satz für Satz
+<div align="center">
+  <img src="banner.png" alt="Sync Listening Player" width="100%" />
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [Русский](README.ru.md)
+  <p>
+    <a href="../README.md">English</a> &middot;
+    <a href="README.zh-CN.md">简体中文</a> &middot;
+    <a href="README.ja.md">日本語</a> &middot;
+    <a href="README.ko.md">한국어</a> &middot;
+    <a href="README.fr.md">Français</a> &middot;
+    <strong>Deutsch</strong> &middot;
+    <a href="README.es.md">Español</a> &middot;
+    <a href="README.ru.md">Русский</a>
+  </p>
 
-**[Offline-Installer für Windows 10/11 (x64) herunterladen · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
+  <p>
+    Offline-Player für intensives satzweises Hörverstehen — für Sprachprüfungen, Podcasts, Interviews und Shadowing.<br />
+    Importieren Sie eigene Aufnahmen (mit oder ohne Transkript) für synchronisierte Untertitel, lokale Übersetzung, Blindhören und Quiz-Übungen.
+  </p>
 
-Benötigt wird Windows 10 ab Version 2004 oder Windows 11 (x64). Für die lokale Transkription und Übersetzung empfehlen wir 16 GB Arbeitsspeicher.
+  <table>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Offline-Installer für Windows x64 herunterladen (v1.0.2 &middot; ca. 1,92 GB)</strong></a><br />
+        <sub>Eigene CPU-Laufzeitumgebung + quantisierte Whisper- &amp; Qwen-Modelle enthalten &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <sub>Windows 10 (2004+) / Windows 11 x64 &middot; 10 GB freier Speicher und 16 GB RAM empfohlen</sub><br />
+        <sub><strong>Benutzeroberfläche: Vereinfachtes Chinesisch</strong> &middot; Transkription &amp; Übersetzung in 8 Sprachen (DE, EN, ZH, JA, KO, FR, ES, RU)</sub>
+      </td>
+    </tr>
+  </table>
+</div>
 
-**Unter Windows:** Plane 10 GB freien Speicherplatz ein. Lade die einzelne EXE-Datei herunter, öffne sie mit einem Doppelklick und folge der Installationsanleitung. Beim ersten Start ist die Mediathek leer. Klicke auf **导入音频** (Audio importieren), um eine eigene Aufnahme hinzuzufügen.
+<br />
 
-Der Installer enthält die CPU-Laufzeitumgebung, die quantisierten Modelle Whisper und Qwen sowie die Komponenten zum Lesen von Dokumenten. Bei Bedarf installiert er WebView2. Für die lokale Transkription und Übersetzung brauchst du weder eine separate Python-Installation noch zusätzliche Modell-Downloads oder einen API-Schlüssel.
+![Bahnhofsansage mit synchronisierten zweisprachigen Untertiteln und Hörverständnisfragen](player.png)
 
-Übe mit eigenen Aufnahmen. Klicke auf einen Satz, um ihn noch einmal zu hören, oder blende beim ersten Hören den Text aus. Schwierige Stellen kannst du mit einem Stern markieren und später hintereinander abspielen. Der Player läuft lokal im Browser oder als Windows-Desktopanwendung.
+> **Hinweis zur Oberfläche:** Die Programmoberfläche ist auf **Vereinfachtem Chinesisch**. Transkription und Übersetzung unterstützen 8 Sprachen: Deutsch, Englisch, Chinesisch, Japanisch, Koreanisch, Französisch, Spanisch und Russisch. Die genauen chinesischen Schaltflächennamen stehen in dieser Anleitung jeweils dabei.
 
-**Sprachen für Transkription und Übersetzung:** Deutsch, Englisch, Chinesisch, Japanisch, Koreanisch, Französisch, Spanisch und Russisch. Die Oberfläche ist auf Chinesisch (Kurzzeichen). Die Anleitung nennt die Schaltflächen so, wie sie auf dem Bildschirm stehen.
+## Schnellstart
 
-![Bahnhofsdurchsage mit synchronen englischen und chinesischen Untertiteln und passenden Hörverstehensfragen](player.png)
+1. **Installieren:** Laden Sie `SyncListeningPlayer-1.0.2-Windows-x64.exe` herunter, starten Sie die Datei per Doppelklick und folgen Sie dem Assistenten. Das Paket enthält eine eigene CPU-Laufzeitumgebung, quantisierte Whisper- und Qwen-Modelle sowie Dokument-Reader und installiert bei Bedarf WebView2 — ohne separates Python, Modell-Downloads oder API-Schlüssel.
+2. **Audio importieren:** Die Bibliothek ist beim ersten Start leer (es werden keine fremden Aufnahmen oder Aufgabenpakete mitgeliefert). Klicken Sie auf **导入音频** (Audio importieren), wählen Sie eine Audiodatei und optional ein Projekt.
+   - **Auch ohne Transkript nutzbar:** Reine Audiodateien funktionieren direkt — Sprache, Satz-Zeitstempel und lokale Übersetzung werden automatisch erzeugt.
+   - **Transkript oder Untertitel vorhanden?** Legen Sie Textdokumente oder `SRT`/`VTT` unter **完整原文** (Originaltext) ab. Eindeutige `SRT`/`VTT`-Dateien übernehmen ihre Zeitstempel und überspringen eine erneute Whisper-Erkennung. Eine eigene Übersetzung unter **完整译文** (Übersetzung) wird direkt ausgerichtet statt maschinell zu übersetzen.
+   - **Übersetzungsmodus:** Ist ein lokales Modell verfügbar, wählt der erste Import standardmäßig **自动生成双语（本地翻译）** (Lokale zweisprachige Übersetzung). Für reines Transkript ohne Übersetzung wechseln Sie zu **仅原文和时间轴** (Nur Originaltext & Zeitstempel); für externe Dienste wählen Sie **自定义在线翻译（OpenAI 兼容 API）**.
+3. **Übung starten:** Klicken Sie auf **开始导入生成** (Import starten). Ein Klick auf einen beliebigen Satz spielt ihn von vorn ab. Nach manuellem Scrollen kehrt die automatische Verfolgung nach 8 Sekunden Inaktivität zum aktuellen Satz zurück (oder sofort per **回到当前句**).
 
-## Die erste Aufnahme
+### Unterstützte Formate
 
-1. Klicke auf **导入音频** (Audio importieren), wähle die Aufnahme und bei Bedarf ein Projekt aus.
-2. Du hast bereits eine SRT- oder VTT-Datei? Füge sie unter **完整原文** (Transkript) hinzu, wähle die gesprochene Sprache manuell aus und lass die automatische Übersetzung ausgeschaltet. Der Player übernimmt die Zeitangaben. Dafür musst du kein Modell herunterladen.
-3. Klicke auf **开始导入生成** (Import starten). Sobald die Untertitel erscheinen, kannst du jeden Satz anklicken. Nach manuellem Scrollen springt die Anzeige nach acht Sekunden ohne Eingabe zur aktuellen Stelle zurück.
+| Eingabe | Limit | Unterstützte Formate |
+| --- | --- | --- |
+| Audio | Bis zu 250 MB | `MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `AAC`, `MP4`, `WebM`, `Opus` |
+| Originaltext / Übersetzung | Jeweils bis zu 20 MB | `TXT`, `DOCX`, `DOC`, textbasierte `PDF` (max. 300 Seiten), `SRT`, `VTT` |
+| Fragen & Erklärungen | Bis zu 20 MB (oder Text einfügen) | `TXT`, `Markdown (.md)`, `JSON`, `DOCX`, `DOC`, textbasierte `PDF` |
 
-| Eingabe | Unterstützte Formate |
-| --- | --- |
-| Aufnahme, bis 250 MB | MP3, M4A, WAV, FLAC, OGG, AAC, MP4, WebM, Opus |
-| Transkript oder Übersetzung, jeweils bis 20 MB | TXT, DOCX, DOC, PDF mit markierbarem Text, SRT, VTT |
-| Fragen, bis 20 MB | TXT, Markdown (.md), JSON, DOCX, DOC, PDF mit markierbarem Text |
+Gescannte PDFs bitte vor dem Import per OCR in durchsuchbaren Text umwandeln.
 
-PDF-Dateien dürfen bis zu 300 Seiten haben. Bei Scans ist vorher eine Texterkennung (OCR) nötig. Unter **完整译文** (Übersetzung) kannst du deine eigene Übersetzung einfügen. Sie wird anstelle einer maschinellen Übersetzung mit dem Original synchronisiert.
+### Datenschutz & Offline-Betrieb
 
-Für eine Übersetzung wähle die Zielsprache und **本地模型离线翻译** (Offline-Übersetzung). Möchtest du nur das Transkript, lass die Übersetzungseinstellung unverändert.
+Der lokale Modus läuft vollständig auf Ihrem Computer (Windows-Desktopfenster oder lokaler Browser); Audio und Texte bleiben offline. Text wird nur dann ins Netzwerk gesendet, wenn Sie ausdrücklich **自定义在线翻译（OpenAI 兼容 API）** wählen und einen Anbieter konfigurieren. Prüfen Sie Eigennamen und Fachbegriffe in automatischen Ergebnissen immer anhand des Originals.
 
-Im lokalen Modus bleiben Audio und Text auf deinem Rechner. Bei Verwendung einer OpenAI-kompatiblen Übersetzungs-API erhält der gewählte Anbieter den zu übersetzenden Text. Prüfe insbesondere Eigennamen und Fachbegriffe.
+## Highlights & Neuerungen in v1.0.2
 
-## Fragen hinzufügen
+- **Lokale Übersetzung beim ersten Import standardmäßig aktiv:** Wählt automatisch **自动生成双语（本地翻译）**, sobald ein lokales Modell bereitsteht, und fällt andernfalls auf **仅原文和时间轴** zurück.
+- **Nur fehlende Übersetzungen nachholen:** Bei importierten Titeln mit unübersetzten Zeilen ergänzt **本地补译** im Zweisprachig-Modus lokal nur die fehlenden Sätze — bestehende Übersetzungen, Zeitstempel und Fragen bleiben unverändert.
+- **Pause nach jedem Satz (`逐句暂停`):** Pausiert automatisch am Ende jedes Satzes — ideal für Shadowing, Diktat und konzentriertes Nachsprechen. Mit `Space` geht es zum nächsten Satz.
+- **Verbesserter Blindhören-Modus (`盲听`):** Ein Klick auf eine verdeckte Satzkarte spielt nur den Ton erneut ab, ohne den Text aufzudecken. Das Augensymbol an der Karte blendet den einzelnen Satz gezielt ein oder wieder aus.
+- **Schnellerer Import für verlässliche SRT / VTT:** Zeitgestempelte `SRT`/`VTT`-Dateien mit klarer Spracherkennung überspringen die vollständige Whisper-Neuerkennung, richten sich an realen Sprachgrenzen aus und trennen zweisprachige Zeilen automatisch.
+- **Ausrichtung langer Texte:** Sequenzbasiertes Token-Alignment ordnet lange Volltexte (`TXT`, `DOCX`, `DOC`, Text-`PDF`) den Whisper-Zeitstempeln zu, ohne Ihren Wortlaut umzuschreiben.
+- **Funktioniert auch ohne Vorlage:** Allein mit einer Audiodatei entstehen satzgenau synchronisierte Untertitel samt optionaler lokaler Übersetzung.
 
-Füge beim Import einen Fragensatz hinzu oder wähle bei einer vorhandenen Aufnahme **上传题目/解析** (Fragen und Erklärungen hochladen). Nummeriere die Fragen und kennzeichne die Optionen mit Buchstaben. Lösung, Zeitangabe und Erklärung sind optional. Übernimm die englischen Feldnamen aus dem Beispiel.
+## Üben mit Fragen & Erklärungen
+
+Fügen Sie beim Import einen Fragensatz hinzu oder klicken Sie bei einem vorhandenen Titel auf **+ 上传题目/解析** (Fragen/Erklärungen hochladen; über **更新题目** im Panel aktualisieren oder leeren). Behalten Sie Fragenummern und Antwortbuchstaben bei; Lösung, Zeitmarke und Erklärung sind optional. Verwenden Sie die englischen Feldnamen wie im Beispiel:
 
 ```text
 1. Von welchem Gleis fährt der Zug ab?
-A) Von Gleis zwei.
-B) Von Gleis vier.
+A) Gleis zwei.
+B) Gleis vier.
 Answer: B
 Location: 00:10
-Explanation: Der Zug fährt heute von Gleis vier statt von Gleis zwei ab.
+Explanation: Die Abfahrt wurde von Gleis zwei auf Gleis vier verlegt.
 ```
 
-Passe die Zeitangabe an deine Aufnahme an. **核对答案** wertet nur Fragen mit hinterlegter Lösung aus. **跳到定位句** spielt die passende Stelle erneut ab. Ohne Fragen bleibt die Seitenleiste für Aufgaben ausgeblendet.
+Tragen Sie unter `Location` eine Zeitmarke oder ein Zitat aus der Aufnahme ein. **核对答案** (Antworten prüfen) bewertet nur Fragen mit hinterlegter Lösung, und **跳到定位句** (Zur Textstelle springen) spielt den passenden Satz ab. Ohne Fragen bleibt das rechte Panel automatisch ausgeblendet.
 
-## Wiedergabe und Mediathek
+## Tastenkürzel & Bibliotheksverwaltung
 
-| Tasten | Funktion |
+| Tasten | Aktion |
 | --- | --- |
-| `Leertaste` · `E` | Wiedergabe oder Pause · Aktuellen Satz wiederholen |
-| `K` / `J` · `←` / `→` | Vorheriger / nächster Satz · Fünf Sekunden zurück / vor |
-| `R` · `A` / `B` · `Esc` | Satz in Schleife abspielen · Anfang und Ende markieren · Bereich löschen |
-| `[` / `]` · `1`–`4` | Tempo ändern · Beide Sprachen, Original, Übersetzung, Text ausblenden |
-| `/` · `?` | Untertitel durchsuchen · Tastenkürzel anzeigen |
+| `Space` · `E` | Wiedergabe / Pause (bei **逐句暂停**: nächster Satz) · Aktuellen Satz wiederholen |
+| `↑` / `↓` oder `K` / `J` | Vorheriger / nächster Satz |
+| `←` / `→` | 5 Sekunden zurück / vor |
+| `[` / `]` | Tempo langsamer / schneller (`0.75x` – `1.5x`) |
+| `R` | Satz-Schleife (**单句循环**) umschalten |
+| `A` / `B` · `Esc` | A–B-Schleife Start / Ende setzen · Schleife & Suche löschen |
+| `1`–`4` | Zweisprachig (**双语**) / Nur Original / Nur Übersetzung / Blindhören (**盲听**) |
+| `/` · `?` | Untertitel durchsuchen · Tastenkürzel anzeigen / schließen |
 
-Unter **管理曲库** (Mediathek verwalten) verschiebst du Aufnahmen zwischen Projekten. Löschst du ein Projekt, bleiben die Aufnahmen ohne Zuordnung erhalten. Löschst du eine Aufnahme, werden die Audiokopie und die Untertitel aus der Mediathek entfernt. Lade die `.srt`-Datei vorher herunter, wenn du sie behalten willst.
+- **Markierte Sätze gezielt üben:** Setzen Sie Sterne an schwierige Stellen und nutzen Sie **只看收藏** (Nur Markierte) sowie **循环收藏句** (Markierte in Schleife), um genau diese Sätze zu wiederholen.
+- **Projekte & Export:** Mit **新建项目** (Neues Projekt) und **管理曲库** (Bibliothek verwalten) ordnen, verschieben oder löschen Sie Titel gesammelt. Das Löschen eines Projekts verschiebt Titel in „Unkategorisiert“; das Löschen eines Titels entfernt Kopie und Untertitel aus der Bibliothek — laden Sie zweisprachige Untertitel bei Bedarf vorher über **.srt** herunter.
 
-## Häufige Fragen
+## Häufige Fragen & Speicherort
 
-- **Wo liegt meine Mediathek?** Der Standardordner der Windows-Installation ist `%LOCALAPPDATA%\Programs\SyncListeningPlayer`. Beim Start aus dem Quellcode ist es `listening_player/`. Die Deinstallation lässt Mediathek und Einstellungen bestehen. Sichere vorher trotzdem `uploads/`, `data/`, `subtitles/` und `library_projects.json`. Sterne, Antworten und Abspielpositionen liegen im Browser- oder App-Profil.
-- **Warum wird trotz Untertiteln Whisper benötigt?** Wähle bei SRT oder VTT die Sprache manuell statt der automatischen Erkennung. Für die Synchronisierung von Text ohne Zeitangaben ist Whisper nötig.
-- **Wie überspringe ich Prüfungsanweisungen?** **隐藏说明** blendet erkannte Anweisungen aus und überspringt sie beim Abspielen. **跳过答题停顿** überspringt erkannte Antwortpausen. Die Aufnahme bleibt unverändert.
+- **Wo liegt meine Bibliothek?** Bei der Windows-Installation standardmäßig unter `%LOCALAPPDATA%\Programs\SyncListeningPlayer`, bei der Quellcode-Version unter `listening_player/`. Eine Deinstallation behält Bibliothek und Einstellungen, dennoch empfiehlt sich eine Sicherung von `uploads/`, `data/`, `subtitles/` und `library_projects.json`. Sterne, Antworten und Wiedergabepositionen werden im Desktop- bzw. Browser-Profil gespeichert.
+- **Warum startet bei SRT / VTT trotzdem Whisper?** Bei sehr kurzen Untertiteln oder uneindeutiger Sprach-Automatik wählen Sie die gesprochene Sprache manuell aus. Reine Textskripte ohne Zeitstempel benötigen zur Ausrichtung immer Whisper.
+- **Wie überspringe ich Prüfungsansagen und lange Antwortpausen?** Mit **隐藏说明** (Hinweise ausblenden) werden erkannte Ansagen ausgeblendet und übersprungen; **跳过答题停顿** (Antwortpausen überspringen) übergeht erkannte Pausen zwischen Fragen. Ihre Original-Audiodatei bleibt unverändert.
 
-## Nur für den Start aus dem Quellcode
+## Aus dem Quellcode starten & Entwicklung
 
-Wenn du den Windows-Installer benutzt hast, kannst du diesen Abschnitt überspringen. Zum Ausführen des Quellcodes benötigst du Python 3.10 oder neuer. Das Quellcodearchiv enthält keine Modellgewichte oder Aufnahmen.
+Wenn Sie den Windows-Offline-Installer verwenden, können Sie diesen Abschnitt überspringen. Die Ausführung aus dem Quellcode erfordert **Python 3.10+**; im Repository sind weder Modellgewichte noch Audiodateien enthalten.
+
+<details>
+<summary><strong>Aus Quellcode starten, Modelle laden, Windows-Desktop-App bauen & Tests ausführen</strong></summary>
+
+### 1. Repository klonen und virtuelle Umgebung erstellen
 
 ```sh
 git clone https://github.com/shiyi1290-cmd/sync-listening-player.git
 cd sync-listening-player
 ```
 
-Erstelle und aktiviere eine virtuelle Umgebung. **Windows (Eingabeaufforderung, cmd):**
+**Windows (Eingabeaufforderung):**
 
 ```bat
 python -m venv .venv
@@ -90,43 +133,47 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Installiere die Pakete für Dokumente und Audioimport und starte den lokalen Server:
+### 2. Abhängigkeiten installieren und lokalen Server starten
 
 ```sh
 python -m pip install -r requirements.txt -r requirements-asr.txt
 python listening_player/server.py --open
 ```
 
-Standardmäßig öffnet sich `http://127.0.0.1:8765` im Browser. Falls der Port belegt ist, verwende die Adresse aus dem Terminal. Mit `Strg+C` beendest du den Server. Auch mit eigenen Untertiteln benötigt der Audioimport die Audiopakete einschließlich PyTorch.
+Der Player öffnet standardmäßig `http://127.0.0.1:8765` (bei belegtem Port die im Terminal angezeigte Adresse verwenden). Beenden mit `Ctrl+C`. Die Import-Abhängigkeiten enthalten auch bei vorhandenen Untertiteln PyTorch.
 
-## Modelle für die Quellcodeversion herunterladen
+### 3. Lokale Modelle herunterladen (Quellcode-Version)
 
-Lade Whisper einmal herunter, wenn du nur eine Aufnahme hast, die Sprache automatisch erkennen lassen oder ein Transkript ohne Zeitangaben synchronisieren möchtest:
+Für reine Audiodateien, automatische Spracherkennung oder das Ausrichten zeitstempelloser Texte einmalig Whisper laden:
 
 ```sh
 python listening_player/scripts/download_models.py --model whisper
 ```
 
-Für die optionale Offline-Übersetzung lade zusätzlich Qwen herunter und wähle **本地模型离线翻译** (Lokale Übersetzung):
+Für optionale Offline-Übersetzung zusätzlich Qwen laden und **自动生成双语（本地翻译）** wählen:
 
 ```sh
 python listening_player/scripts/download_models.py --model qwen
 ```
 
-Die Modelle kommen standardmäßig von ModelScope. Hänge `--source huggingface` an den jeweiligen Befehl an, um Hugging Face zu verwenden. Speicherort ist `listening_player/models/`. Läuft die Spracherkennung in einer anderen Python-Umgebung, setze `LISTENING_ASR_PYTHON` auf den Pfad zu deren Python-Interpreter.
+Standardmäßig wird ModelScope genutzt; mit `--source huggingface` am Ende wechseln Sie zu Hugging Face. Modelle liegen unter `listening_player/models/`. Falls der ASR-Worker eine eigene Python-Umgebung nutzt, setzen Sie `LISTENING_ASR_PYTHON` auf deren Python-Binary.
 
-## Windows-App aus dem Quellcode starten, erstellen und testen
+### 4. Windows-Desktop-App, Build & Tests
 
 ```sh
 python -m pip install -r requirements-desktop.txt
 python listening_player/desktop_app.py
 ```
 
-Erstelle die EXE mit `python listening_player/build_exe.py`. Die Datei muss in `listening_player/` neben den Ordnern `web/` und `scripts/` bleiben. Der Import verwendet weiterhin die oben eingerichtete Python-Umgebung.
+Mit `python listening_player/build_exe.py` erstellen Sie die ausführbare Datei; belassen Sie sie in `listening_player/` neben `web/` und `scripts/` (der Import nutzt weiterhin die obige Python-Umgebung).
 
 ```sh
 python -m unittest discover -s listening_player/tests
 python listening_player/desktop_app.py --smoke-test
 ```
 
-Der Übungstext im Screenshot wurde für diese Demonstration geschrieben. Lizenz des Quellcodes: [MIT](../LICENSE).
+</details>
+
+---
+
+Der Screenshot verwendet einen selbst erstellten Übungstext. Der Quellcode steht unter der [MIT-Lizenz](../LICENSE). Lizenzhinweise zu Drittanbieter-Komponenten und enthaltenen Modellen im Windows-Offline-Installer finden sich in [THIRD_PARTY_NOTICES.txt](../packaging/windows/notices/THIRD_PARTY_NOTICES.txt).

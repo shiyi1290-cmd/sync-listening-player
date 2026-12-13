@@ -1,7 +1,7 @@
 ﻿#ifndef Bundle
   #error Define Bundle as a staging directory
 #endif
-#define Version "1.0.1"
+#define Version "1.0.2"
 #define Product "同步精听播放器"
 #define Program "SyncListeningPlayer.exe"
 [Setup]
@@ -15,7 +15,7 @@ AppSupportURL=https://github.com/shiyi1290-cmd/sync-listening-player/issues
 AppUpdatesURL=https://github.com/shiyi1290-cmd/sync-listening-player/releases
 AppMutex=Local\SyncListeningPlayerDesktopApp
 VersionInfoVersion={#Version}.0
-VersionInfoDescription=Sync Listening Player Offline Installer
+VersionInfoDescription=Sync Listening Player Installer
 DefaultDirName={localappdata}\Programs\SyncListeningPlayer
 DisableProgramGroupPage=yes
 DisableDirPage=no
@@ -28,10 +28,11 @@ SetupIconFile={#Bundle}\stage\assets\app_icon.ico
 UninstallDisplayIcon={app}\{#Program}
 OutputDir={#Bundle}\out
 OutputBaseFilename=SyncListeningPlayer-{#Version}-Windows-x64
-Compression=lzma2/fast
+Compression=lzma2/max
 SolidCompression=yes
 LZMANumBlockThreads=2
-ExtraDiskSpaceRequired=4710000000
+; Reserve room for expanded weights and compression scratch, including upgrades.
+ExtraDiskSpaceRequired=7500000000
 ChangesEnvironment=no
 CloseApplications=no
 RestartApplications=no
@@ -52,14 +53,12 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
-Weights=Preparing offline models. This may take a few minutes...
-zh.Weights=正在准备离线语音识别和翻译模型，可能需要几分钟…
+Weights=Checking and optimizing offline models. This may take a few minutes...
+zh.Weights=正在校验并优化本地模型，可能需要几分钟…
 Failed=The offline model could not be prepared. Please check free disk space and retry.
 zh.Failed=离线模型准备失败，请检查磁盘空间后重试。
 WebViewError=Microsoft WebView2 setup failed. Close the installer and retry.
 zh.WebViewError=Microsoft WebView2 安装失败，请关闭安装程序后重试。
-Offline=Offline
-zh.Offline=离线版
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -81,12 +80,16 @@ Source: "{#Bundle}\stage\scripts\*.py"; DestDir: "{app}\scripts"; Flags: ignorev
 Source: "{#Bundle}\stage\models\*"; DestDir: "{app}\models"; Excludes: ".cache\*,*.safetensors,*.partial"; Flags: ignoreversion recursesubdirs
 Source: "{#Bundle}\stage\runtime\*"; DestDir: "{app}\runtime"; Excludes: "\Lib\site-packages\bin\*,\Lib\site-packages\torch\include\*,*.whl,*.lib,*.pdb,*.pyc,__pycache__\*,direct_url.json"; Flags: ignoreversion recursesubdirs
 Source: "{#Bundle}\downloads\WebView2.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall nocompression; Check: NeedWebView; AfterInstall: InstallWebView
-Source: "{#Bundle}\packages\whisper-large-v3-turbo.slpw"; DestDir: "{app}\models\whisper-large-v3-turbo"; DestName: "model.safetensors"; Flags: ignoreversion nocompression; AfterInstall: ExpandModel
-Source: "{#Bundle}\packages\Qwen2.5-1.5B-Instruct.slpw"; DestDir: "{app}\models\Qwen2.5-1.5B-Instruct"; DestName: "model.safetensors"; Flags: ignoreversion nocompression; AfterInstall: ExpandModel
+Source: "{#Bundle}\packages\whisper-large-v3-turbo.slpw"; DestDir: "{app}\models\whisper-large-v3-turbo"; DestName: "model.slpw"; Flags: ignoreversion nocompression deleteafterinstall; AfterInstall: ExpandModel
+Source: "{#Bundle}\packages\Qwen2.5-1.5B-Instruct.slpw"; DestDir: "{app}\models\Qwen2.5-1.5B-Instruct"; DestName: "model.slpw"; Flags: ignoreversion nocompression deleteafterinstall; AfterInstall: ExpandModel
+
+[UninstallDelete]
+Type: files; Name: "{app}\models\whisper-large-v3-turbo\model.safetensors"
+Type: files; Name: "{app}\models\Qwen2.5-1.5B-Instruct\model.safetensors"
 
 [Icons]
-Name: "{userprograms}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Check: not TestInstallation
-Name: "{userdesktop}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Tasks: desktopicon; Check: not TestInstallation
+Name: "{userprograms}\{#Product}"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Check: not TestInstallation
+Name: "{userdesktop}\{#Product}"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Tasks: desktopicon; Check: not TestInstallation
 
 [Run]
 Filename: "{app}\{#Program}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#Product}}"; Flags: nowait postinstall skipifsilent; Check: ReadyToLaunch
@@ -156,7 +159,9 @@ begin
   Log('Preparing offline model: ' + ExpandConstant(CurrentFileName));
   try
     if not Exec(ExpandConstant('{app}\runtime\python.exe'), Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-      ReportFailure(CustomMessage('Failed') + ' (' + IntToStr(Code) + ')');
+      ReportFailure(CustomMessage('Failed') + ' (' + IntToStr(Code) + ')')
+    else
+      DeleteFile(ExpandConstant(CurrentFileName));
   finally
     WizardForm.StatusLabel.Caption := SavedStatus;
   end;

@@ -53,6 +53,7 @@
     gradedPrefix: "cet6_player_graded_",
     posPrefix: "cet6_player_pos_",
     localModelPath: "cet6_player_local_model_path",
+    importTranslation: "cet6_player_import_translation",
     importSourceLang: "cet6_player_import_source_lang",
     importTargetLang: "cet6_player_import_target_lang",
     projectFilter: "cet6_player_project_filter",
@@ -84,6 +85,10 @@
     lastSegIdx: -1,
     singleLoop: false,
     singleLoopSegIdx: -1,
+    sentencePause: false,
+    pauseBoundary: null,
+    sentenceSeekIdx: -1,
+    pausedSentence: -1,
     abA: null,
     abB: null,
     skipPause: true,
@@ -133,6 +138,9 @@
     jobPollTimer: null,
     localModelCheck: { checked: false, ok: false, path: "" },
     modelCheckTimer: null,
+    modelCheckSeq: 0,
+    useDefaultTranslation: true,
+    fillJobs: new Map(),
     manageProjectFilter: "all",
     manageSelectedIds: new Set(),
     importProjectId: localStorage.getItem("cet6_player_import_project") || "",
@@ -255,6 +263,9 @@
     timeTotal: document.getElementById("time-total"),
     speedPills: Array.from(document.querySelectorAll(".speed-pill")),
     singleLoopBtn: document.getElementById("single-loop-btn"),
+    sentencePauseBtn: document.getElementById("sentence-pause-btn"),
+    fillTranslationsBtn: document.getElementById("fill-translations-btn"),
+    modelSettings: document.getElementById("model-settings"),
     abSetABtn: document.getElementById("ab-set-a-btn"),
     abSetBBtn: document.getElementById("ab-set-b-btn"),
     abClearBtn: document.getElementById("ab-clear-btn"),
@@ -391,6 +402,7 @@
   }
 
   function syncLanguageUI() {
+    syncFillButton();
     const srcCode = state.currentSourceLang || "en";
     const tgtCode = state.currentTargetLang || "";
     const hasTranslation = state.segments.some((s) => Boolean(s.zh && String(s.zh).trim()));
@@ -651,6 +663,7 @@
       return;
     }
     state.displayMode = mode;
+    syncFillButton();
     if (remember) localStorage.setItem(STORAGE_KEYS.mode, mode);
     els.modeBtns.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -721,6 +734,17 @@
       return;
     }
     if (els.audio.paused || els.audio.ended) {
+      if (state.sentencePause && state.pausedSentence >= 0) {
+        const next = state.segments.findIndex((seg, i) => i > state.pausedSentence &&
+          !(state.hideDirections && isSkippableDirection(seg)));
+        state.pausedSentence = -1;
+        if (next >= 0) {
+          // Resume with a short lead-in, including any onset crossed by the last frame.
+          const start = getSegSyncStart(state.segments[next]);
+          seekTo(Math.max(0, start - .04), true, start + .01, next);
+          return;
+        }
+      }
       if (els.audio.ended) {
         state.lastSkippedKey = null;
         state.lastDirSkipKey = null;
@@ -755,10 +779,20 @@
     }
   }
 
-  function seekTo(seconds, autoPlay = false, syncTimeOverride = null) {
+  function seekTo(seconds, autoPlay = false, syncTimeOverride = null, sentenceIdx = -1) {
     if (!els.audio.src) return;
     state.pendingRestorePos = false;
+    state.pausedSentence = -1;
+    state.pauseBoundary = null;
     const dur = Number.isFinite(els.audio.duration) ? els.audio.duration : Infinity;
+    // A 40 ms lead-in can land in the previous cue. Keep the intended
+    // sentence across the asynchronous seeking/seeked events, not a drag.
+    state.sentenceSeekIdx = state.sentencePause ? sentenceIdx : -1;
+    if (state.sentenceSeekIdx > 0) {
+      const priorEnd = getSegSyncEnd(state.segments[sentenceIdx - 1]);
+      const start = getSegSyncStart(state.segments[sentenceIdx]);
+      seconds = Math.max(seconds, Math.min(start, priorEnd));
+    }
     const target = Math.max(0, Math.min(dur, seconds));
     state.lastSkippedKey = null;
     state.lastDirSkipKey = null;
@@ -788,8 +822,43 @@
     return visible[0];
   }
 
+  function setSentencePause(on) {
+    state.sentencePause = on;
+    state.sentenceSeekIdx = -1;
+    state.pauseBoundary = null;
+    state.pausedSentence = -1;
+    els.sentencePauseBtn.classList.toggle("active", on);
+    els.sentencePauseBtn.setAttribute("aria-pressed", String(on));
+  }
+
+  function pauseAtSentenceEnd() {
+    if (!state.sentencePause || els.audio.seeking || state.isSeeking) return false;
+    // Only use the actual audio clock; highlight lead must never cut a word short.
+    const now = els.audio.currentTime;
+    if (!state.pauseBoundary) {
+      const from = state.sentenceSeekIdx;
+      state.sentenceSeekIdx = -1;
+      const idx = state.segments.findIndex((seg, i) => i >= from && getSegSyncEnd(seg) > now &&
+        !(state.hideDirections && isSkippableDirection(seg)));
+      if (idx < 0) return false;
+      const end = getSegSyncEnd(state.segments[idx]);
+      const next = state.segments[idx + 1];
+      const gap = next ? Math.max(0, getSegSyncStart(next) - end) : Infinity;
+      state.pauseBoundary = {idx, end: end + Math.min(.04, gap / 2)};
+    }
+    const {idx, end} = state.pauseBoundary;
+    if (now < end) return false;
+    state.pauseBoundary = null;
+    state.pausedSentence = idx;
+    els.audio.pause();
+    updateTimelineUI(now);
+    syncHighlight(getSegSyncStart(state.segments[idx]) + .01);
+    return true;
+  }
+
   // Only one loop may own the clock. A new mode supersedes the previous one.
   function stopOtherLoops(keep) {
+    if (state.sentencePause) setSentencePause(false);
     if (keep !== "ab") clearABLoop(true);
     if (keep !== "single" && state.singleLoop) {
       state.singleLoop = false;
@@ -1241,7 +1310,7 @@
     els.backToCurrentBtn.classList.add("hidden");
     const segStart = getSegSyncStart(seg);
     const targetStart = Math.max(0, segStart - 0.04);
-    seekTo(targetStart, autoPlay, segStart + 0.01);
+    seekTo(targetStart, autoPlay, segStart + 0.01, idx);
     scrollToSegmentIndex(idx, false);
   }
 
@@ -1275,6 +1344,7 @@
   // Playback tick loop: loops, direction auto-skip, acoustic pause skip, real-time highlight
   function handlePlaybackTick() {
     if (state.isSwitchingSet) return;
+    if (state.sentencePause && state.pausedSentence >= 0 && els.audio.paused) return;
     const t = getEffectiveAudioTime();
     const playing = !els.audio.paused && !els.audio.ended;
 
@@ -1283,6 +1353,8 @@
       if (performance.now() - state.lastPosSaveAt >= 1500) {
         savePlaybackPosition();
       }
+
+      if (pauseAtSentenceEnd()) return;
 
       // 1. Single-sentence loop takes priority
       if (state.singleLoop) {
@@ -2567,6 +2639,7 @@
 
     const srcLang = state.currentSourceLang || "en";
     const tgtLang = state.currentTargetLang || "zh";
+    const markMissing = canFillTranslations() && state.segments.some(s => String(s.zh || "").trim());
 
     state.segments.forEach((seg, idx) => {
       if (!isSegmentVisible(seg)) return;
@@ -2606,9 +2679,10 @@
       const enHtml = seg.en
         ? `<p class="seg-en" data-lang="${escapeHtml(srcLang)}" lang="${escapeHtml(srcLang)}">${highlightText(seg.en, query)}</p>`
         : "";
-      const zhHtml = seg.zh
+      const zhHtml = String(seg.zh || "").trim()
         ? `<p class="seg-zh" data-lang="${escapeHtml(tgtLang)}" lang="${escapeHtml(tgtLang)}">${highlightText(seg.zh, query)}</p>`
-        : `<p class="seg-zh seg-zh-empty">（暂无译文）</p>`;
+        : markMissing ? '<p class="seg-zh seg-zh-empty missing-translation">未译出</p>'
+          : '<p class="seg-zh seg-zh-empty">（暂无译文）</p>';
 
       card.innerHTML = `
         <div class="seg-meta">
@@ -2641,12 +2715,7 @@
         toggleStarSegment(seg.id);
       });
 
-      card.addEventListener("click", () => {
-        if (state.displayMode === "blind") {
-          toggleRevealSegment(seg.id, card, revealBtn);
-        }
-        jumpToSegmentIndex(idx, true);
-      });
+      card.addEventListener("click", () => jumpToSegmentIndex(idx, true));
 
       state.segCardEls.set(idx, card);
       frag.appendChild(card);
@@ -2808,7 +2877,7 @@
     state.autoFollow = true;
     els.backToCurrentBtn.classList.add("hidden");
     const targetTime = info.time !== null ? info.time : getSegSyncStart(state.segments[info.segIdx]);
-    seekTo(Math.max(0, targetTime - 0.04), true, targetTime + 0.01);
+    seekTo(Math.max(0, targetTime - 0.04), true, targetTime + 0.01, info.segIdx);
     if (info.segIdx >= 0) {
       scrollToSegmentIndex(info.segIdx, false);
       pulseEvidenceCard(info.segIdx);
@@ -3122,6 +3191,8 @@
   }
 
   function resetTrackControls(restoreSavedPos = false) {
+    setSentencePause(false);
+    els.fillTranslationsBtn.classList.add("hidden");
     state.activeSegIdx = -1;
     state.lastSegIdx = -1;
     state.isSeeking = false;
@@ -3476,7 +3547,7 @@
     renderManageFilterTabs();
     const filtered = getFilteredManageSets();
     const totalBytes = filtered.reduce((acc, s) => acc + Number(s.size_bytes || 0), 0);
-    els.manageSummaryText.textContent = `当前筛选共 ${filtered.length} 项音频 · 音频与字幕共占用 ${formatFileSize(totalBytes)}（移动分类不影响文件；删除仅移除音频和字幕，保留真题 PDF）`;
+    els.manageSummaryText.textContent = `当前筛选共 ${filtered.length} 项音频 · 音频与字幕共占用 ${formatFileSize(totalBytes)}（移动分类不影响文件；删除将移除音频和配套字幕）`;
 
     els.manageSetsList.innerHTML = "";
     if (!filtered.length) {
@@ -3697,9 +3768,12 @@
     } else if (sameLang) {
       hint = "原文语种与目标译文语种相同：仅识别原文与时间轴，自动跳过重复翻译。";
     } else if (mode === "none") {
-      hint = "仅导入音频：自动检测/识别原文与时间轴（极速模式，不进行自动翻译）。";
+      hint = state.useDefaultTranslation && state.localModelCheck.checked && !state.localModelCheck.ok
+        ? "未检测到可用本地模型，将仅生成原文和时间轴。切换为本地翻译可设置模型。"
+        : "自动识别语音并生成时间轴，不进行翻译。";
     } else {
-      hint = "仅导入音频：自动检测/识别原文与时间轴，并自动翻译为指定目标语种。";
+      hint = mode === "local" ? "在本机识别语音并生成双语字幕，已有译文会保留。"
+        : "在本机识别语音，原文将发送给指定的翻译服务。";
     }
     if (hasQuestions) {
       hint += " 同时将解析配套题目、答案与解析并自动开启右侧「题目面板」。";
@@ -3720,7 +3794,9 @@
 
     els.importLocalModelStatus.classList.remove("ok", "err", "checking");
     els.importLocalModelStatus.classList.add(ok ? "ok" : "err");
-    els.importLocalModelStatus.textContent = (data && data.message) || (ok ? "本地翻译模型可用" : "未检测到可用翻译模型");
+    els.importLocalModelStatus.textContent = ok ? "本地翻译已就绪，无需联网"
+      : (data?.message || "未检测到可用翻译模型");
+    if (!ok) els.modelSettings.open = true;
 
     if (ok && resolvedPath) {
       try {
@@ -3762,6 +3838,8 @@
   }
 
   async function checkLocalTranslationModel(pathOverride = null) {
+    if (state.modelCheckTimer) clearTimeout(state.modelCheckTimer);
+    const seq = ++state.modelCheckSeq;
     const queryPath = (pathOverride !== null ? pathOverride : els.importLocalModelPath.value).trim();
     state.localModelCheck = { checked: false, ok: false, path: queryPath };
     els.importLocalModelStatus.classList.remove("ok", "err");
@@ -3775,13 +3853,25 @@
       const res = await fetch(`/api/models/check?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (seq !== state.modelCheckSeq) return;
       applyLocalModelCheckResult(data, Boolean(queryPath));
+      if (!data.ok && state.useDefaultTranslation) {
+        els.importTranslateMode.value = "none";
+        syncImportModeFields();
+      }
     } catch (err) {
+      if (seq !== state.modelCheckSeq) return;
       state.localModelCheck = { checked: true, ok: false, path: queryPath };
       els.importLocalModelStatus.classList.remove("ok", "checking");
       els.importLocalModelStatus.classList.add("err");
       els.importLocalModelStatus.textContent = `检测失败：${String(err)}`;
-      updateImportSubmitButton();
+      if (state.useDefaultTranslation) {
+        els.importTranslateMode.value = "none";
+        syncImportModeFields();
+      } else {
+        els.modelSettings.open = true;
+        updateImportSubmitButton();
+      }
     }
   }
 
@@ -3795,6 +3885,8 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       if (data.path) {
+        ++state.modelCheckSeq;
+        state.useDefaultTranslation = false;
         els.importLocalModelPath.value = data.path;
         if (data.check) {
           applyLocalModelCheckResult(data.check, false);
@@ -3827,7 +3919,7 @@
 
     if (!skipAutoTranslate && mode === "local") {
       if (!els.importLocalModelPath.value.trim()) {
-        const saved = localStorage.getItem(STORAGE_KEYS.localModelPath) || "";
+        const saved = state.useDefaultTranslation ? "" : (localStorage.getItem(STORAGE_KEYS.localModelPath) || "");
         if (saved) els.importLocalModelPath.value = saved;
       }
       const curPath = els.importLocalModelPath.value.trim();
@@ -3937,6 +4029,106 @@
     setImportQuestionsMode("file");
   }
 
+  function canFillTranslations() {
+    return Boolean(state.currentSetId && state.currentTargetLang &&
+      state.currentSourceLang !== state.currentTargetLang &&
+      state.sets.some(s => s.set_id === state.currentSetId && s.is_custom));
+  }
+
+  function syncFillButton() {
+    const btn = els.fillTranslationsBtn;
+    const count = state.displayMode === "bilingual" && !state.isSwitchingSet && canFillTranslations()
+      ? state.segments.filter(s => String(s.en || "").trim() && !String(s.zh || "").trim()).length : 0;
+    btn.classList.toggle("hidden", !count);
+    const job = state.fillJobs.get(state.currentSetId);
+    btn.disabled = Boolean(job);
+    btn.textContent = job ? `补译中 ${job.pct}%` : `本地补译 ${count} 句`;
+  }
+
+  async function submitTranslationFill() {
+    const id = state.currentSetId;
+    if (!canFillTranslations() || state.fillJobs.has(id) || state.isSwitchingSet) return;
+    const pending = {pct: 0};
+    state.fillJobs.set(id, pending);
+    syncFillButton();
+    try {
+      const res = await fetch(`/api/sets/${encodeURIComponent(id)}/fill-translations`, {method: "POST"});
+      const job = await res.json();
+      if (!res.ok || !job.job_id || job.set_id !== id || job.kind !== "fill") {
+        throw new Error(job.error || "补译任务提交失败，请稍后再试");
+      }
+      watchTranslationFill(job);
+    } catch (err) {
+      if (state.fillJobs.get(id) === pending) state.fillJobs.delete(id);
+      syncFillButton();
+      showToast(String(err.message || err), 5000);
+    }
+  }
+
+  // Unlike a new import, a fill must never call selectSet, touch the audio clock
+  // or replace questions. Only merge translations into the same live transcript.
+  async function mergeTranslations(id) {
+    if (id !== state.currentSetId) return;
+    const seq = state.selectSeq;
+    const res = await fetch(`/api/data/${encodeURIComponent(id)}.json`, {cache: "no-store"});
+    if (!res.ok) throw new Error("补译已完成，请重新打开曲目查看译文");
+    const data = await res.json();
+    if (seq !== state.selectSeq || id !== state.currentSetId || data.set_id !== id) return;
+    const byId = new Map(data.segments.map(s => [s.id, s]));
+    for (const seg of state.segments) {
+      const updated = byId.get(seg.id);
+      if (updated && updated.en === seg.en && !String(seg.zh || "").trim() && updated.zh) {
+        seg.zh = updated.zh;
+      }
+    }
+    const scrollTop = els.transcriptContainer.scrollTop;
+    syncLanguageUI();
+    renderTranscript();
+    if (state.autoFollow && state.activeSegIdx >= 0) scrollToSegmentIndex(state.activeSegIdx, false);
+    else els.transcriptContainer.scrollTop = scrollTop;
+  }
+
+  function watchTranslationFill(job) {
+    const id = job.set_id;
+    if (state.fillJobs.get(id)?.id === job.job_id) return;
+    const task = {id: job.job_id, pct: 0};
+    state.fillJobs.set(id, task);
+    syncFillButton();
+    async function poll() {
+      if (state.fillJobs.get(id) !== task) return;
+      let result;
+      try {
+        const res = await fetch(`/api/jobs/${encodeURIComponent(task.id)}`);
+        if (res.status === 404) result = {status: "error", error: "补译任务不存在，请重试"};
+        else if (res.ok) result = await res.json();
+      } catch { /* Retry a transient connection failure. */ }
+      if (state.fillJobs.get(id) !== task) return;
+      if (!result || result.status === "queued" || result.status === "running") {
+        task.pct = Math.round(Number(result?.progress ?? task.pct));
+        if (id === state.currentSetId) syncFillButton();
+        setTimeout(poll, 1200);
+        return;
+      }
+      try {
+        if (result.status !== "done" || result.set_id !== id || result.kind !== "fill") {
+          throw new Error(result.error || "本地补译未完成，请重试");
+        }
+        await mergeTranslations(id);
+        const missing = Number(result.missing_translations || 0);
+        const name = id === state.currentSetId ? "" : `《${job.title || id}》`;
+        showToast(`${name}已补译 ${result.translated_count || 0} 句` +
+          (missing ? `，仍有 ${missing} 句未译出` : ""), 4200);
+      } catch (err) {
+        showToast(String(err.message || err), 5000);
+      } finally {
+        if (state.fillJobs.get(id) === task) state.fillJobs.delete(id);
+        syncFillButton();
+      }
+    }
+    poll();
+  }
+
+
   function updateImportJobUI(job) {
     const pct = Math.max(0, Math.min(100, Number(job.progress || 0)));
     const msg = job.message || "正在处理...";
@@ -4024,7 +4216,10 @@
         const qSuffix = finalQCount > 0 ? `，配套 ${finalQCount} 题` : "";
         const doneMsg = `导入完成${langHint}！已生成 ${job.segment_count || 0} 句同步字幕${qSuffix}`;
         const missing = Number(job.missing_translations || 0);
-        showToast(missing ? doneMsg + "。" + missing + " 句未获得有效译文，已保留原文。" : doneMsg, missing ? 5500 : 3200);
+        const weakAlignment = typeof job.alignment_match_ratio === "number" && job.alignment_match_ratio < .45;
+        const notes = (missing ? "。有 " + missing + " 句未译出，可在双语模式补译" : "")
+          + (weakAlignment ? "。原文与录音匹配度低，请核对时间轴" : "");
+        showToast(doneMsg + notes, notes ? 6500 : 3200);
       } else if (job.status === "error") {
         stopJobPolling();
         state.activeJobId = null;
@@ -4170,7 +4365,13 @@
   function toggleImportModal(force, projectIdOverride = null) {
     const isHidden = els.importModal.classList.contains("hidden");
     const shouldShow = typeof force === "boolean" ? force : isHidden;
-    if (!shouldShow) state.importSelectionSeq = null;
+    if (!shouldShow) {
+      state.importSelectionSeq = null;
+      if (els.importTranslateMode.value === "openai") {
+        els.importTranslateMode.value = localStorage.getItem(STORAGE_KEYS.importTranslation) === "none" ? "none" : "local";
+        els.importApiKey.value = "";
+      }
+    }
     if (shouldShow && !state.activeJobId && !state.isUploadingImport) {
       setImportError("");
       els.importProgressBox.classList.add("hidden");
@@ -4544,7 +4745,9 @@
       const jobsRes = await fetch("/api/jobs");
       if (jobsRes.ok) {
         const jobsPayload = await jobsRes.json();
-        const active = (jobsPayload.jobs || []).find((j) => j.status === "queued" || j.status === "running");
+        const running = (jobsPayload.jobs || []).filter(j => j.status === "queued" || j.status === "running");
+        running.filter(j => j.kind === "fill" && j.job_id && j.set_id).forEach(watchTranslationFill);
+        const active = running.find(j => j.kind !== "fill");
         if (active && active.job_id && !state.activeJobId && !state.isUploadingImport) {
           state.importSelectionSeq = null;
           updateImportJobUI(active);
@@ -4801,12 +5004,23 @@
       els.importQuestionsTextarea.addEventListener("input", updateImportPipelineHint);
     }
 
-    els.importTranslateMode.addEventListener("change", syncImportModeFields);
+    els.importTranslateMode.addEventListener("change", () => {
+      state.useDefaultTranslation = false;
+      ++state.modelCheckSeq;
+      const choice = els.importTranslateMode.value;
+      // Never persist an online service as the default for a future import.
+      if (choice === "local" || choice === "none") localStorage.setItem(STORAGE_KEYS.importTranslation, choice);
+      syncImportModeFields();
+    });
     els.importSourceLang.addEventListener("change", syncImportModeFields);
     els.importTargetLang.addEventListener("change", syncImportModeFields);
     els.importCheckModelBtn.addEventListener("click", () => checkLocalTranslationModel());
     els.importBrowseModelBtn.addEventListener("click", browseLocalTranslationModel);
     els.importLocalModelPath.addEventListener("input", () => {
+      state.useDefaultTranslation = false;
+      ++state.modelCheckSeq;
+      state.localModelCheck = {checked: false, ok: false, path: ""};
+      updateImportSubmitButton();
       if (state.modelCheckTimer) clearTimeout(state.modelCheckTimer);
       state.modelCheckTimer = setTimeout(() => {
         if (els.importTranslateMode.value === "local") {
@@ -4821,6 +5035,9 @@
     });
     els.importSubmitBtn.addEventListener("click", submitImportJob);
     populateImportLanguageSelects(true);
+    const preferred = localStorage.getItem(STORAGE_KEYS.importTranslation);
+    state.useDefaultTranslation = preferred !== "local" && preferred !== "none";
+    els.importTranslateMode.value = preferred === "none" ? "none" : "local";
     syncImportModeFields();
 
     // Transport & sentence navigation
@@ -4857,6 +5074,14 @@
     });
 
     els.singleLoopBtn.addEventListener("click", toggleSingleLoop);
+    els.sentencePauseBtn.addEventListener("click", () => {
+      if (!state.segments.length || !els.audio.src) return showToast("请先选择有字幕的音频");
+      const on = !state.sentencePause;
+      if (on) stopOtherLoops();
+      setSentencePause(on);
+      if (on) showToast("每句播完自动暂停，按空格继续");
+    });
+    els.fillTranslationsBtn.addEventListener("click", submitTranslationFill);
     els.abSetABtn.addEventListener("click", setLoopPointA);
     els.abSetBBtn.addEventListener("click", setLoopPointB);
     els.abClearBtn.addEventListener("click", () => clearABLoop(false));
@@ -4869,6 +5094,8 @@
     // Requirement #2: Hide directions + auto-skip direction audio immediately if currently inside one
     els.hideDirectionsBtn.addEventListener("click", () => {
       state.hideDirections = !state.hideDirections;
+      state.sentenceSeekIdx = -1;
+      state.pauseBoundary = null;
       localStorage.setItem(STORAGE_KEYS.hideDirections, state.hideDirections ? "1" : "0");
       state.lastDirSkipKey = null;
       if (state.hideDirections) reconcileLoopTargets();
@@ -5137,6 +5364,8 @@
     });
 
     els.audio.addEventListener("seeking", () => {
+      state.pauseBoundary = null;
+      state.pausedSentence = -1;
       resetAudioClockAnchor();
     });
 
@@ -5155,6 +5384,9 @@
     els.audio.addEventListener("ratechange", () => resetAudioClockAnchor());
 
     els.audio.addEventListener("ended", () => {
+      state.sentenceSeekIdx = -1;
+      state.pauseBoundary = null;
+      state.pausedSentence = -1;
       updatePlayButtonUI();
       stopRafLoop();
       if (state.starredOnly && state.starredLoop && !state.singleLoop) {

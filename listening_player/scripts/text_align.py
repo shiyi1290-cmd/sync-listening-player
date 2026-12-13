@@ -6,6 +6,7 @@ from collections import Counter
 from difflib import SequenceMatcher
 from html import unescape
 from pathlib import Path
+import math
 import re
 import unicodedata
 
@@ -119,6 +120,48 @@ def line_language(text):
     ranked = sorted(((s, c) for c, s in scores.items()), reverse=True)
     (best, lang), (second, _) = ranked[:2]
     return lang if best > second else "latin"
+
+
+# Use stronger evidence than line_language: one mistaken vote here would skip
+# audio language detection for the entire file. Do not inspect translations.
+_TIMED_WORDS = {
+    "en": "of will could can would be been their there here at about when where why which this should our lets",
+    "fr": "le la vous au aux nous quand demain votre il elle cest ce ne bien être je sont avez pouvez",
+    "de": "den dem des zu zur heute werden uns bitte haben einen im am können eine morgen wo ihr",
+    "es": "lo del al donde dónde está esta mañana tengo tienes buenos días nosotros se hay un vamos también",
+}
+
+
+def timed_language(rows):
+    """Return a strong text hint for a timed transcript, or '' to use Whisper."""
+    # Bound the scan and sample throughout, not just a foreign-language intro.
+    step = max(1, (len(rows) + 63) // 64)
+    text = normalize(" ".join(row.get("en", "")[:320] for row in rows[::step]))
+    letters = sum(c.isalpha() for c in text)
+    if letters < 4:
+        return ""
+    han = len(re.findall(r"[\u3400-\u9fff]", text))
+    kana = len(re.findall(r"[ぁ-ゖァ-ヺ]", text))
+    hangul = len(re.findall(r"[가-힣]", text))
+    if hangul >= 4 and hangul >= .8 * letters:
+        return "ko"
+    if han + kana >= .8 * letters:
+        if kana >= 2:
+            return "ja"
+        # Kanji-only place names are ambiguous; look for Chinese function words.
+        if not kana and re.search(r"[的了请請们們你吗嗎这這她他我谢謝不是和在]", text):
+            return "zh"
+        return ""
+    ru = re.findall(r"[а-яё]+", text)
+    if len(ru) >= 2 and sum(map(len, ru)) >= max(8, .85 * letters) and not re.search("[іїєґўђјљњћџ]", text):
+        return "ru"
+    if sum(len(w) for w in re.findall(r"[a-zà-ÿœ]+", text)) < .85 * letters:
+        return ""
+    words = set(TOKEN.findall(text))
+    scores = Counter({lang: len(words & (_LATIN_MARKERS[lang] | set(markers.split())))
+                      for lang, markers in _TIMED_WORDS.items()})
+    (lang, best), (_, second) = scores.most_common(2)
+    return lang if best >= 3 and best >= 2 * second + 1 else ""
 
 
 def _split_cue_pair(lines):
@@ -239,21 +282,43 @@ def normalize(text):
     return text.replace("'", "")
 
 
+def _timing_chars(text):
+    # Whitespace and punctuation can be decoded differently when BPE pieces
+    # are joined. Decompose accents so a combining mark can straddle a split.
+    return "".join(c for c in unicodedata.normalize("NFKD", normalize(text))
+                   if c.isalnum() or unicodedata.combining(c))
+
+
 def token_anchors(text, start, end, pieces=None):
-    """Convert optional (decoded text, token end time) pairs into word/character spans."""
+    """Use fine token times when the decoded *words* agree, even if spacing differs."""
     text = normalize(text)
     if end <= start or not text:
         return []
+    words = list(TOKEN.finditer(text))
     points = [(0, start)]
+    spans = [(m.start(), m.end()) for m in words]
     if pieces:
-        joined = ""
+        chars = []
+        count = 0
         for piece, time in pieces:
-            joined += normalize(piece)
-            if len(joined) > points[-1][0]:
-                points.append((len(joined), max(points[-1][1], min(end, time))))
-        if joined != text or points[-1][1] <= start or points[1][1] >= end:
+            normalized = _timing_chars(piece)
+            if not normalized:
+                continue
+            chars.append(normalized)
+            count += len(normalized)
+            if math.isfinite(time):
+                points.append((count, max(points[-1][1], min(end, time))))
+        if (len(points) > 1 and points[-1][0] == count and points[-1][1] > start
+                and points[1][1] < end and "".join(chars) == _timing_chars(text)):
+            spans = []
+            pos = 0
+            for word in words:
+                stop = pos + len(_timing_chars(word.group()))
+                spans.append((pos, stop))
+                pos = stop
+        else:
             points = [(0, start)]
-    if points[-1][0] < len(text):
+    if len(points) == 1:
         points.append((len(text), end))
     offsets = [x for x, _ in points]
 
@@ -263,32 +328,130 @@ def token_anchors(text, start, end, pieces=None):
         b, u = points[j]
         return t + (i-a) / (b-a) * (u-t)
 
-    return [(m.group(), at(m.start()), at(m.end())) for m in TOKEN.finditer(text)]
+    return [(m.group(), at(a), at(b)) for m, (a, b) in zip(words, spans)]
 
 
-def align_script(rows, anchors, duration):
+def _local_matches(ref, heard):
+    """Minimum-edit path inside a bounded window, preferring substitutions to drift."""
+    # A greedy longest common substring can jump to a different repetition
+    # of the same sentence. Store only traceback bytes and two cost rows.
+    previous = list(range(len(heard) + 1))
+    trace = []
+    for i, word in enumerate(ref, 1):
+        row = [i]
+        directions = bytearray(len(heard))
+        for j, other in enumerate(heard):
+            cost = previous[j] + (word != other)
+            if previous[j+1] + 1 < cost:
+                cost = previous[j+1] + 1
+                directions[j] = 1
+            if row[j] + 1 < cost:
+                cost = row[j] + 1
+                directions[j] = 2
+            row.append(cost)
+        trace.append(directions)
+        previous = row
+    i, j = len(ref), len(heard)
+    path = []
+    while i and j:
+        step = trace[i-1][j-1]
+        if not step and ref[i-1] == heard[j-1]:
+            path.append((i-1, j-1))
+        i -= step != 2
+        j -= step != 1
+    return reversed(path)
+
+
+def _match_blocks(ref, heard, left=0, right=0):
+    """Split long recordings near shared five-token phrases, then match locally.
+
+    Only inspect a bounded number of possible pivots in the middle third
+    of the script. Count their hits in a single pass over the audio tokens.
+    This keeps recursion balanced, even with a highly repetitive script.
+    """
+    n, m = len(ref), len(heard)
+    if not n or not m:
+        return
+    if ref == heard:
+        yield left, right, n
+        return
+    if max(n, m) <= 192:
+        for i, j in _local_matches(ref, heard):
+            yield left + i, right + j, 1
+        return
+    if min(n, m) < 12:
+        for i, j, count in SequenceMatcher(None, ref, heard, autojunk=False).get_matching_blocks():
+            if count:
+                yield left + i, right + j, count
+        return
+
+    center = (n - 5) // 2
+    radius = min(48, (n - 5) // 6)
+    candidates = {}
+    for i in range(center - radius, center + radius + 1):
+        gram = tuple(ref[i:i+5])
+        if gram not in candidates or abs(i - center) < abs(candidates[gram] - center):
+            candidates[gram] = i
+    hits = Counter()
+    nearest = {}
+    for j in range(m - 4):
+        gram = tuple(heard[j:j+5])
+        if gram in candidates:
+            i = candidates[gram]
+            hits[gram] += 1
+            distance = abs(i * m - j * n)
+            if gram not in nearest or distance < nearest[gram][0]:
+                nearest[gram] = distance, j
+    if hits:
+        # Prefer a unique match. For repeated phrases choose the nearest
+        # projected position, not a distant variant with one fewer hit.
+        pivot = min(hits, key=lambda g: (hits[g] != 1, nearest[g][0]))
+        i, j, size = candidates[pivot], nearest[pivot][1], 5
+    else:
+        # No safe pivot: split proportionally without fabricating a match.
+        i, j, size = n // 2, m // 2, 0
+    yield from _match_blocks(ref[:i], heard[:j], left, right)
+    if size:
+        yield left + i, right + j, size
+    yield from _match_blocks(ref[i+size:], heard[j+size:], left+i+size, right+j+size)
+
+
+def align_script(rows, anchors, duration, stats=None):
     """Match in sequence. Interpolate unmatched spans between fixed token endpoints."""
+    if stats is not None:
+        stats["alignment_match_ratio"] = 0.0
+    if not rows:
+        return rows
     ref, offsets = [], []
     for row in rows:
         offsets.append(len(ref))
         ref.extend(TOKEN.findall(normalize(row["en"])) or [""])
     offsets.append(len(ref))
-    heard = [a[0] for a in anchors]
-    matches = SequenceMatcher(None, ref, heard, autojunk=len(heard) > 2000)
+    # Overlapping ASR slices may report the same end times twice. Retain
+    # later repetitions of the same word, but never let time go backwards.
+    clean = []
+    last = 0.
+    for word, a, b in anchors:
+        if not (math.isfinite(a) and math.isfinite(b)) or a >= duration or b <= max(a, last):
+            continue
+        clean.append((word, max(last, a), min(duration, b)))
+        last = min(duration, b)
+    heard = [a[0] for a in clean]
     # Two points per token allow an actual acoustic gap between consecutive matches.
     weights = [0]
     for word in ref:
         weights.extend([weights[-1] + max(1, len(word)), weights[-1] + max(1, len(word))])
     times = [None] * (2 * len(ref))
-    last = 0.
-    for i, j, n in matches.get_matching_blocks():
+    matched = 0
+    for i, j, n in _match_blocks(ref, heard):
+        matched += n
         for k in range(n):
-            _, a, b = anchors[j+k]
-            if b <= last or a >= duration:
-                continue
+            _, a, b = clean[j+k]
             t = 2 * (i+k)
-            times[t] = max(last, a)
-            times[t+1] = last = min(duration, b)
+            times[t] = a
+            times[t+1] = b
+    if stats is not None:
+        stats["alignment_match_ratio"] = matched / len(ref)
     if times[0] is None:
         times[0] = 0.
     if times[-1] is None:
@@ -315,11 +478,11 @@ def align_script(rows, anchors, duration):
             i += 1
         hi = min(len(rows), i+1)
         start, end = rows[lo]["start"], rows[hi-1]["end"]
-        total = sum(len(r["en"]) for r in rows[lo:hi])
+        total = sum(max(1, len(r["en"])) for r in rows[lo:hi])
         cursor = start
         for row in rows[lo:hi]:
             row["start"] = cursor
-            cursor += (end-start) * len(row["en"]) / total
+            cursor += (end-start) * max(1, len(row["en"])) / total
             row["end"] = cursor
     return clamp(rows, duration)
 

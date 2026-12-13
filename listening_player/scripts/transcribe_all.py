@@ -13,8 +13,6 @@ else:
     from languages import BY_CODE, SOURCES, sentences
     from audio_boundaries import decode_audio_16k_mono, SR
 import numpy as np
-import torch
-from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
 
 PLAYER_DIR = pathlib.Path(__file__).resolve().parent.parent
 ROOT = PLAYER_DIR.parent
@@ -107,6 +105,9 @@ def detect_vad_regions(audio: np.ndarray, duration: float):
 
 
 def load_whisper():
+    import torch
+    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
+
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if torch.cuda.is_available() else torch.float32
     processor = AutoProcessor.from_pretrained(MODEL_ID)
@@ -155,6 +156,8 @@ def split_segment_by_sentences(start: float, end: float, text: str):
 
 def detect_language(processor, model, device, dtype, audio, regions):
     """Detect once on up to 30 seconds of the initial VAD-positive regions."""
+    import torch
+
     chunks = []
     remaining = 30 * SR
     for start, end in regions:
@@ -175,6 +178,8 @@ def detect_language(processor, model, device, dtype, audio, regions):
 
 def transcribe_audio(processor, model, device: str, dtype, audio: np.ndarray, duration: float,
                      regions, source_lang="auto"):
+    import torch
+
     if source_lang == "auto":
         source_lang = detect_language(processor, model, device, dtype, audio, regions)
     segments = []
