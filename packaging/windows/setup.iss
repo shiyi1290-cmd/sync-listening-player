@@ -1,7 +1,7 @@
 ﻿#ifndef Bundle
   #error Define Bundle as a staging directory
 #endif
-#define Version "1.0.0"
+#define Version "1.0.1"
 #define Product "同步精听播放器"
 #define Program "SyncListeningPlayer.exe"
 [Setup]
@@ -36,8 +36,8 @@ ChangesEnvironment=no
 CloseApplications=no
 RestartApplications=no
 CreateUninstallRegKey=not TestInstallation
-UsePreviousAppDir=no
-UsePreviousTasks=no
+UsePreviousAppDir=yes
+UsePreviousTasks=yes
 DisableReadyPage=no
 DisableWelcomePage=no
 
@@ -85,8 +85,8 @@ Source: "{#Bundle}\packages\whisper-large-v3-turbo.slpw"; DestDir: "{app}\models
 Source: "{#Bundle}\packages\Qwen2.5-1.5B-Instruct.slpw"; DestDir: "{app}\models\Qwen2.5-1.5B-Instruct"; DestName: "model.safetensors"; Flags: ignoreversion nocompression; AfterInstall: ExpandModel
 
 [Icons]
-Name: "{userprograms}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; Check: not TestInstallation
-Name: "{userdesktop}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; Tasks: desktopicon; Check: not TestInstallation
+Name: "{userprograms}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Check: not TestInstallation
+Name: "{userdesktop}\{#Product} ({cm:Offline})"; Filename: "{app}\{#Program}"; WorkingDir: "{app}"; IconFilename: "{app}\assets\app_icon.ico"; AppUserModelID: "shiyi1290.SyncListeningPlayer.Desktop"; Tasks: desktopicon; Check: not TestInstallation
 
 [Run]
 Filename: "{app}\{#Program}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#Product}}"; Flags: nowait postinstall skipifsilent; Check: ReadyToLaunch

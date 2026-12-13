@@ -24,6 +24,7 @@ if str(PLAYER_DIR) not in sys.path:
 import server as srv
 
 APP_TITLE = "同步精听播放器"
+WINDOWS_APP_ID = "shiyi1290.SyncListeningPlayer.Desktop"
 MUTEX_NAME = r"Local\SyncListeningPlayerDesktopApp"
 
 
@@ -136,6 +137,17 @@ def main() -> int:
     if args.smoke_test:
         return run_smoke_test(args.port)
 
+    if os.name == "nt":
+        # The visible window belongs to pythonw.exe, not the launcher.
+        # Match the AppUserModelID on both installed shortcuts before creating it.
+        try:
+            set_app_id = ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID
+            set_app_id.argtypes = [ctypes.c_wchar_p]
+            set_app_id.restype = ctypes.c_long
+            set_app_id(WINDOWS_APP_ID)
+        except (AttributeError, OSError):
+            pass  # Still use the window icon if the shell API is unavailable.
+
     srv.configure_background_streams()
 
     mutex_handle = _acquire_single_instance_mutex()
@@ -191,7 +203,7 @@ def main() -> int:
             "private_mode": False,
             "storage_path": str(storage_dir),
         }
-        if icon_path.is_file() and os.name != "nt":
+        if icon_path.is_file():
             start_kwargs["icon"] = str(icon_path)
         webview.start(**{k: v for k, v in start_kwargs.items() if v is not None})
     finally:

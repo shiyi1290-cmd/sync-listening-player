@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
-**[Windows 10/11(x64) 오프라인 설치 파일 다운로드 · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[Windows 10/11(x64) 오프라인 설치 파일 다운로드 · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 Windows 10 버전 2004 이상 또는 Windows 11의 x64 버전이 필요합니다. 오프라인 음성 인식 및 번역에는 16 GB 메모리를 권장합니다.
 

@@ -1,4 +1,4 @@
-# Windows offline build — v1.0.0
+# Windows offline build — v1.0.1
 
 The installed app runs from a **private 64-bit CPython** directory. It does not change PATH, require a GPU or use a system copy of Python. The launcher starts the same desktop entry point as the source release, pointing audio jobs at the bundled worker. Model installation runs during Setup, not on first use.
 
@@ -54,3 +54,5 @@ packages/
 ## Test
 
 On an isolated Windows machine, run the installed `SyncListeningPlayer.exe --smoke-test` and check its exit code. To capture the detailed result, run `runtime\python.exe -I -B -X utf8 desktop_app.py --smoke-test --port 0`. For the full test import an audio clip without a transcript, set the language to automatic, select local translation and check the bilingual result. Test a second clip with an SRT and explicit language. Uninstalling should leave the generated library intact.
+
+On Windows, launch from both installed shortcuts. Check that the taskbar and title bar use the player icon rather than the Python icon, and that opening the second shortcut brings the same window to the front. Keep the two shortcut AppUserModelIDs in sync with `WINDOWS_APP_ID` in the desktop entry point across upgrades.

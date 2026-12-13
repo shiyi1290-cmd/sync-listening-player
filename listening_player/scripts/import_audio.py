@@ -32,6 +32,7 @@ QWEN_MODEL_DIR = MODELS_DIR / "Qwen2.5-1.5B-Instruct"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import audio_boundaries
+from directions import EXPLICIT_DIRECTION_RE, GROUP_HEAD_RE, protect_narration
 import document_text
 import export_srt
 import question_parser
@@ -41,7 +42,6 @@ import transcribe_all as ta
 
 TERM_PUNCT_RE = re.compile(r'[.!?。！？]["\'”’」』）\)\]]*$')
 Q_HEAD_RE = re.compile(r"^Question\s+\d+\.?$", re.I)
-GROUP_HEAD_RE = re.compile(r"^(?:Conversation|Passage|Recording)\s+(?:One|Two|Three|1|2|3)\.?$", re.I)
 PART_HEADS = {"Part 2.", "Section A.", "Section B.", "Section C."}
 ORPHAN_STANDALONE_RE = re.compile(r"^(?:Dr|Mr|Mrs|Ms|Prof|St)\.$")
 ORPHAN_NUMBER_RE = re.compile(r"^[0-9]{1,2}\.$")
@@ -334,22 +334,11 @@ def transcribe_slices(
     return cleaned
 
 
-EXPLICIT_DIRECTION_RE = re.compile(
-    r"(?:\bDirections\b|\bCollege English Test\b|\bListening Comprehension\b|"
-    r"\bIn this (?:part|section),?\s+you will hear\b|"
-    r"\bAt the end of each (?:conversation|passage|recording|lecture)\b|"
-    r"\b(?:Both the|All the|The) (?:conversation|passage|recordings?|listening materials)[^.]*\bonly once\b|"
-    r"\bAfter you hear a question\b|\bWhen you hear a question\b|"
-    r"\bmark the corresponding letter\b|"
-    r"\bThat['’]s the end of\b|试音|请戴上耳机|听力考试)",
-    re.I,
-)
-
-
 def tag_segments(segs: list[dict]) -> list[dict]:
     """Detect CET-6 structural cues if present; otherwise assign clean general passage structure."""
     has_cet6_cues = any(
-        SECTION_RE.search(s["en"]) or GROUP_RE.search(s["en"]) or QUESTION_CUE_RE.match(s["en"].strip())
+        SECTION_RE.search(s["en"]) or GROUP_RE.search(s["en"])
+        or QUESTION_CUE_RE.match(s["en"].strip()) or DIRECTIONS_RE.match(s["en"].strip())
         for s in segs
     )
     if not has_cet6_cues:
@@ -411,6 +400,7 @@ def tag_segments(segs: list[dict]) -> list[dict]:
         item["speaker"] = None
         item["question_num"] = q_num
         tagged.append(item)
+    protect_narration(tagged)
     return tagged
 
 

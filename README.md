@@ -2,7 +2,7 @@
 
 **English** · [简体中文](docs/README.zh-CN.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [Русский](docs/README.ru.md)
 
-**[Download the offline installer for Windows 10/11 (x64) · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[Download the offline installer for Windows 10/11 (x64) · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 **Windows 10 (2004 or newer) / Windows 11, x64:** Allow 10 GB of free disk space. For offline transcription and translation, 16 GB of RAM is recommended. Download the single EXE, double-click it and follow the installer. Open the player and choose **导入音频** (Import audio) to add your own recording. The library starts empty.
 

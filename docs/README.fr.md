@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
-**[Télécharger le programme d’installation hors ligne pour Windows 10/11 (x64) · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[Télécharger le programme d’installation hors ligne pour Windows 10/11 (x64) · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 Le programme fonctionne sous Windows 10 (version 2004 ou ultérieure) ou Windows 11, en x64. Nous recommandons 16 Go de mémoire vive pour la transcription et la traduction hors ligne.
 

@@ -3121,6 +3121,31 @@
     }
   }
 
+  function resetTrackControls(restoreSavedPos = false) {
+    state.activeSegIdx = -1;
+    state.lastSegIdx = -1;
+    state.isSeeking = false;
+    state.singleLoop = false;
+    state.singleLoopSegIdx = -1;
+    els.singleLoopBtn.classList.remove("active");
+    clearABLoop(true);
+    state.autoFollow = true;
+    els.backToCurrentBtn.classList.add("hidden");
+    state.lastSkippedKey = null;
+    state.lastDirSkipKey = null;
+    state.lastPosSaveAt = 0;
+    state.pendingRestorePos = Boolean(restoreSavedPos);
+
+    state.starredOnly = false;
+    state.starredLoop = false;
+    state.lastStarredSegId = null;
+    state.searchQuery = "";
+    state.revealedIds.clear();
+    state.expandedExplanations.clear();
+    syncStarredFilterUI();
+    syncTranscriptSearchUI();
+  }
+
   // Requirement #1: Load a listening set with instant progress/timer zeroing & zero cross-track leakage
   async function selectSet(setId, options = {}) {
     const { restoreSavedPos = false } = options;
@@ -3164,36 +3189,10 @@
     state.currentTargetLang = meta.target_lang || (meta.has_translation ? "zh" : "");
     renderSetsList();
 
-    // Reset transient playback & filter states
-    state.activeSegIdx = -1;
-    state.lastSegIdx = -1;
-    state.singleLoop = false;
-    state.singleLoopSegIdx = -1;
-    els.singleLoopBtn.classList.remove("active");
-    clearABLoop(true);
-    state.autoFollow = true;
-    els.backToCurrentBtn.classList.add("hidden");
-    state.lastSkippedKey = null;
-    state.lastDirSkipKey = null;
-    state.lastPosSaveAt = 0;
-    state.pendingRestorePos = Boolean(restoreSavedPos);
-
-    state.starredOnly = false;
-    state.starredLoop = false;
-    state.lastStarredSegId = null;
-    state.searchQuery = "";
-    state.revealedIds.clear();
-    state.expandedExplanations.clear();
-    syncStarredFilterUI();
-    syncTranscriptSearchUI();
+    resetTrackControls(restoreSavedPos);
 
     // Load per-set persistence
     state.starredIds = new Set(safeReadJSON(STORAGE_KEYS.starsPrefix + setId, []));
-    if (state.starredIds.size === 0 && state.starredLoop) {
-      state.starredLoop = false;
-      state.lastStarredSegId = null;
-      syncStarredFilterUI();
-    }
     updateStarredCountUI();
     state.answers = safeReadJSON(STORAGE_KEYS.answersPrefix + setId, {});
     state.graded = localStorage.getItem(STORAGE_KEYS.gradedPrefix + setId) === "1";
@@ -3321,7 +3320,10 @@
   }
 
   async function clearEmptyPlayerState() {
+    // A response for the deleted track may still be in flight.
+    ++state.selectSeq;
     state.isSwitchingSet = true;
+    localStorage.removeItem(STORAGE_KEYS.lastSet);
     state.currentSetId = null;
     state.loadedAudioSetId = null;
     state.currentData = null;
@@ -3330,10 +3332,13 @@
     state.hasAcousticPauseSkips = false;
     state.directionSkipRanges = [];
     state.questions = {};
-    state.activeSegIdx = -1;
-    state.lastSegIdx = -1;
-    state.autoFollow = true;
-    els.backToCurrentBtn.classList.add("hidden");
+    state.currentSourceLang = "en";
+    state.currentTargetLang = "";
+    state.answers = {};
+    state.graded = false;
+    state.starredIds.clear();
+    resetTrackControls();
+    updateStarredCountUI();
     stopRafLoop();
     cancelScrollAnimation();
     clearAutoFollowReturnTimers();

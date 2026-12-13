@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [Русский](README.ru.md)
 
-**[Offline-Installer für Windows 10/11 (x64) herunterladen · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[Offline-Installer für Windows 10/11 (x64) herunterladen · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 Benötigt wird Windows 10 ab Version 2004 oder Windows 11 (x64). Für die lokale Transkription und Übersetzung empfehlen wir 16 GB Arbeitsspeicher.
 

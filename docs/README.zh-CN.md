@@ -2,7 +2,7 @@
 
 [English](../README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
-**[下载 Windows 10/11（x64）离线安装包 · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[下载 Windows 10/11（x64）离线安装包 · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 **系统要求：** Windows 10（2004 或更高版本）或 Windows 11，64 位 x64。请预留 10 GB 磁盘空间，离线识别和翻译建议使用 16 GB 内存。只需下载这一个 EXE，双击并按提示安装。首次启动时曲库为空，点击 **导入音频** 添加自己的录音。
 

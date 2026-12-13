@@ -28,9 +28,11 @@ import webbrowser
 
 if __package__:
     from .scripts import document_text, question_parser
+    from .scripts.directions import protect_narration
     from .scripts.languages import BY_CODE, LANGUAGES, SOURCES
 else:
     from scripts import document_text, question_parser
+    from scripts.directions import protect_narration
     from scripts.languages import BY_CODE, LANGUAGES, SOURCES
 
 if getattr(sys, "frozen", False):
@@ -1913,6 +1915,16 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
                 self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid set_id", send_body=send_body)
                 return
             target = DATA_DIR / f"{set_id}.json"
+            if set_id.startswith("custom_") and target.is_file():
+                try:
+                    payload = json.loads(target.read_text(encoding="utf-8-sig"))
+                except (ValueError, OSError):
+                    self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, "Unreadable track", send_body)
+                    return
+                if isinstance(payload, dict) and isinstance(payload.get("segments"), list):
+                    protect_narration(payload["segments"])  # Never rewrite the user's original file.
+                self._send_json(HTTPStatus.OK, payload, send_body)
+                return
             self._serve_file(
                 target,
                 "application/json; charset=utf-8",

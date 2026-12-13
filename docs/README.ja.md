@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Русский](README.ru.md)
 
-**[Windows 10/11（x64）用オフラインインストーラーをダウンロード · v1.0.0](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.0/SyncListeningPlayer-1.0.0-Windows-x64.exe)**
+**[Windows 10/11（x64）用オフラインインストーラーをダウンロード · v1.0.1](https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.1/SyncListeningPlayer-1.0.1-Windows-x64.exe)**
 
 Windows 10（バージョン 2004 以降）または Windows 11 の x64 版が対象です。オフラインでの文字起こしと翻訳には 16 GB のメモリを推奨します。
 
