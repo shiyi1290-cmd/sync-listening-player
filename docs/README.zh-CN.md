@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>下载 Windows x64 离线完整安装包（v1.0.2 &middot; 约 1.92 GB）</strong></a><br />
-        <sub>内置独立 CPU 运行环境 + 量化版 Whisper 与 Qwen 模型 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt 校验</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>下载 Windows x64 离线完整安装包（v1.0.3 &middot; 约 1.92 GB）</strong></a><br />
+        <sub>内置独立 CPU 运行环境 + 量化版 Whisper 与 Qwen 模型 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt 校验</a></sub><br />
         <sub>支持 Windows 10（2004+）/ Windows 11 x64 &middot; 建议预留 10 GB 磁盘空间，配备 16 GB 内存</sub><br />
         <sub><strong>简体中文界面</strong> &middot; 支持 8 种语言的转写与翻译（中 / 英 / 日 / 韩 / 法 / 德 / 西 / 俄）</sub>
       </td>
@@ -35,7 +35,7 @@
 
 ## 快速开始
 
-1. **安装运行：** 下载 `SyncListeningPlayer-1.0.2-Windows-x64.exe`，双击按提示安装即可。安装包已内置独立 CPU 运行环境、量化版 Whisper（语音识别）与 Qwen（离线翻译）模型及文档解析组件，缺少 WebView2 时会自动安装；使用本地识别与翻译无需另装 Python、单独下载模型或填写 API Key。
+1. **安装运行：** 下载 `SyncListeningPlayer-1.0.3-Windows-x64.exe`，双击按提示安装即可。安装包已内置独立 CPU 运行环境、量化版 Whisper（语音识别）与 Qwen（离线翻译）模型及文档解析组件，缺少 WebView2 时会自动安装；使用本地识别与翻译无需另装 Python、单独下载模型或填写 API Key。
 2. **导入音频：** 首次启动曲库为空（安装包不附带任何第三方录音或题库）。点击左上角 **导入音频**，选择音频文件，并可指定存放项目：
    - **只有音频：** 播放器会自动识别语种，生成带时间轴的原文。选择与原文不同的目标语种即可生成译文。
    - **已有原文或字幕：** 将纯文本、Word、PDF 或 `SRT`/`VTT` 拖入 **完整原文**。语种信号明确的 `SRT`/`VTT` 会直接复用时间轴并跳过重复语音识别；如有现成译文，放入 **完整译文** 即可直接对齐，跳过自动翻译。
@@ -56,7 +56,9 @@
 
 软件在本机运行（Windows 桌面窗口或本地浏览器）。本地模式下，音频与文本全程留在你的电脑中，不会上传；仅当你主动选择 **自定义在线翻译（OpenAI 兼容 API）** 并填写配置时，待翻译文本才会发送给你指定的服务商。机器转写与翻译中的人名和专业术语建议对照原文复核。
 
-## 核心体验与 v1.0.2 改进
+## 精听功能
+
+v1.0.3 修复了部分双语字幕错位、切换曲目后进度丢失、末句循环停止和 A–B 干扰题目定位的问题。改进了导入任务恢复、重复语句识别和短句的上下文翻译。
 
 - **首次导入默认本地翻译：** 检测到可用本地模型时，首次导入默认开启 **自动生成双语（本地翻译）**；若未检测到可用模型，则自动回退为 **仅原文和时间轴**。
 - **只补缺译句：** 自定义曲目若存在未译出的句子，在双语模式下点击工具栏的 **本地补译** 按钮，仅用本地模型补齐空白译文，保留已有译文、时间轴与题目。

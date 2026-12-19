@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Download Windows x64 Offline Installer (v1.0.2 &middot; ~1.92 GB)</strong></a><br />
-        <sub>Self-contained CPU runtime + quantized Whisper &amp; Qwen models &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Download Windows x64 Offline Installer (v1.0.3 &middot; ~1.92 GB)</strong></a><br />
+        <sub>Self-contained CPU runtime + quantized Whisper &amp; Qwen models &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10 (2004+) / Windows 11 x64 &middot; 10 GB free disk &amp; 16 GB RAM recommended</sub><br />
         <sub><strong>Simplified Chinese UI</strong> &middot; Transcription &amp; translation in 8 languages (EN, ZH, JA, KO, FR, DE, ES, RU)</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## Quick Start
 
-1. **Install:** Download `SyncListeningPlayer-1.0.2-Windows-x64.exe`, double-click it, and follow the setup wizard. It bundles a private CPU runtime, quantized Whisper and Qwen models, and document readers, and installs WebView2 if needed—no separate Python setup, model downloads, or API key required.
+1. **Install:** Download `SyncListeningPlayer-1.0.3-Windows-x64.exe`, double-click it, and follow the setup wizard. It bundles a private CPU runtime, quantized Whisper and Qwen models, and document readers, and installs WebView2 if needed—no separate Python setup, model downloads, or API key required.
 2. **Import your audio:** The library starts empty (no third-party recordings are bundled). Click **导入音频** (Import audio), pick an audio file, and optionally assign it to a project.
    - **Audio only (no transcript needed):** The player detects the language, transcribes the recording, and aligns each sentence with the audio. Choose a different target language for translation.
    - **Have a transcript or subtitles?** Drop a plain document or timed `SRT`/`VTT` into **完整原文** (Transcript). For SRT and VTT files, the player uses the supplied timestamps. If the language is clear from the text, it skips loading Whisper. Add your own translation under **完整译文** (Translation) to align your wording instead of machine translation.
@@ -58,7 +58,9 @@ Run OCR on scanned PDFs before importing.
 
 Local mode runs entirely on your computer (desktop window or local browser) and keeps recordings and text offline. Text is sent over the network only if you explicitly select **自定义在线翻译（OpenAI 兼容 API）** and configure a provider. Always double-check names and technical terms in automated transcription or translation.
 
-## Highlights & What's New in v1.0.2
+## Listening features
+
+Version 1.0.3 fixes partial bilingual subtitles, lost playback positions, last-sentence looping and jumps outside A–B. It also improves import recovery, repeated speech recognition and context for short translations.
 
 - **Local translation by default on first import:** Automatically selects **自动生成双语（本地翻译）** whenever a local translation model is ready, falling back to **仅原文和时间轴** if none is available.
 - **Fill missing translations only:** On imported tracks with untranslated lines, click **本地补译** in bilingual mode to translate only the missing sentences locally while preserving existing translations, timestamps, and questions.

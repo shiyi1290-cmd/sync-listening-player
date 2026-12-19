@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Télécharger l’installateur hors ligne Windows x64 (v1.0.2 &middot; ~1,92 Go)</strong></a><br />
-        <sub>Environnement CPU intégré + modèles quantifiés Whisper &amp; Qwen &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Télécharger l’installateur hors ligne Windows x64 (v1.0.3 &middot; ~1,92 Go)</strong></a><br />
+        <sub>Environnement CPU intégré + modèles quantifiés Whisper &amp; Qwen &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10 (2004+) / Windows 11 x64 &middot; 10 Go d’espace libre et 16 Go de RAM recommandés</sub><br />
         <sub><strong>Interface en chinois simplifié</strong> &middot; Transcription et traduction en 8 langues (FR, EN, ZH, JA, KO, DE, ES, RU)</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## Prise en main rapide
 
-1. **Installation :** Téléchargez `SyncListeningPlayer-1.0.2-Windows-x64.exe`, double-cliquez dessus et suivez l’assistant. Il inclut un environnement CPU dédié, les modèles quantifiés Whisper et Qwen ainsi que les lecteurs de documents, et installe WebView2 si nécessaire — sans installation séparée de Python, sans téléchargement de modèles ni clé API.
+1. **Installation :** Téléchargez `SyncListeningPlayer-1.0.3-Windows-x64.exe`, double-cliquez dessus et suivez l’assistant. Il inclut un environnement CPU dédié, les modèles quantifiés Whisper et Qwen ainsi que les lecteurs de documents, et installe WebView2 si nécessaire — sans installation séparée de Python, sans téléchargement de modèles ni clé API.
 2. **Importer un enregistrement :** La bibliothèque est vide au premier lancement (aucun enregistrement tiers n’est fourni). Cliquez sur **导入音频** (Importer un audio), sélectionnez un fichier audio et, si souhaité, un projet.
    - **Audio seul (sans transcription) :** Fonctionne directement — le lecteur détecte la langue, génère les repères temporels phrase par phrase et traduit localement.
    - **Déjà une transcription ou des sous-titres ?** Ajoutez un document texte ou un fichier `SRT`/`VTT` dans **完整原文** (Transcription). Les fichiers `SRT`/`VTT` à forte confiance conservent leurs repères temporels et évitent une nouvelle transcription Whisper. Ajoutez votre propre traduction dans **完整译文** (Traduction) pour l’aligner sans recourir à la traduction automatique.
@@ -58,7 +58,9 @@ Pour un PDF numérisé, effectuez d’abord une reconnaissance de caractères (O
 
 En mode local, tout s’exécute sur votre ordinateur (fenêtre Windows ou navigateur local) : vos audios et textes restent sur votre machine. Le texte n’est transmis sur le réseau que si vous sélectionnez explicitement **自定义在线翻译（OpenAI 兼容 API）** et configurez un prestataire. Vérifiez toujours les noms propres et termes techniques dans les résultats automatiques.
 
-## Points forts et nouveautés de la v1.0.2
+## Fonctionnalités
+
+La version 1.0.3 corrige les sous-titres partiellement bilingues, la perte de la position de lecture, la répétition de la dernière phrase et les sauts hors de la boucle A–B. Elle améliore aussi la gestion des imports interrompus, la reconnaissance des phrases répétées et la traduction en contexte des phrases courtes.
 
 - **Traduction locale par défaut au premier import :** Sélectionne automatiquement **自动生成双语（本地翻译）** dès qu’un modèle local est disponible, et revient à **仅原文和时间轴** dans le cas contraire.
 - **Compléter uniquement les traductions manquantes :** Sur une piste contenant des lignes non traduites, cliquez sur **本地补译** en mode bilingue pour traduire localement uniquement les phrases vides tout en conservant traductions existantes, repères temporels et questions.

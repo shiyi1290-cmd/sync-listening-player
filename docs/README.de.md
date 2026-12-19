@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Offline-Installer für Windows x64 herunterladen (v1.0.2 &middot; ca. 1,92 GB)</strong></a><br />
-        <sub>Eigene CPU-Laufzeitumgebung + quantisierte Whisper- &amp; Qwen-Modelle enthalten &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Offline-Installer für Windows x64 herunterladen (v1.0.3 &middot; ca. 1,92 GB)</strong></a><br />
+        <sub>Eigene CPU-Laufzeitumgebung + quantisierte Whisper- &amp; Qwen-Modelle enthalten &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10 (2004+) / Windows 11 x64 &middot; 10 GB freier Speicher und 16 GB RAM empfohlen</sub><br />
         <sub><strong>Benutzeroberfläche: Vereinfachtes Chinesisch</strong> &middot; Transkription &amp; Übersetzung in 8 Sprachen (DE, EN, ZH, JA, KO, FR, ES, RU)</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## Schnellstart
 
-1. **Installieren:** Laden Sie `SyncListeningPlayer-1.0.2-Windows-x64.exe` herunter, starten Sie die Datei per Doppelklick und folgen Sie dem Assistenten. Das Paket enthält eine eigene CPU-Laufzeitumgebung, quantisierte Whisper- und Qwen-Modelle sowie Dokument-Reader und installiert bei Bedarf WebView2 — ohne separates Python, Modell-Downloads oder API-Schlüssel.
+1. **Installieren:** Laden Sie `SyncListeningPlayer-1.0.3-Windows-x64.exe` herunter, starten Sie die Datei per Doppelklick und folgen Sie dem Assistenten. Das Paket enthält eine eigene CPU-Laufzeitumgebung, quantisierte Whisper- und Qwen-Modelle sowie Dokument-Reader und installiert bei Bedarf WebView2 — ohne separates Python, Modell-Downloads oder API-Schlüssel.
 2. **Audio importieren:** Die Bibliothek ist beim ersten Start leer (es werden keine fremden Aufnahmen oder Aufgabenpakete mitgeliefert). Klicken Sie auf **导入音频** (Audio importieren), wählen Sie eine Audiodatei und optional ein Projekt.
    - **Auch ohne Transkript nutzbar:** Reine Audiodateien funktionieren direkt — Sprache, Satz-Zeitstempel und lokale Übersetzung werden automatisch erzeugt.
    - **Transkript oder Untertitel vorhanden?** Legen Sie Textdokumente oder `SRT`/`VTT` unter **完整原文** (Originaltext) ab. Eindeutige `SRT`/`VTT`-Dateien übernehmen ihre Zeitstempel und überspringen eine erneute Whisper-Erkennung. Eine eigene Übersetzung unter **完整译文** (Übersetzung) wird direkt ausgerichtet statt maschinell zu übersetzen.
@@ -58,7 +58,9 @@ Gescannte PDFs bitte vor dem Import per OCR in durchsuchbaren Text umwandeln.
 
 Der lokale Modus läuft vollständig auf Ihrem Computer (Windows-Desktopfenster oder lokaler Browser); Audio und Texte bleiben offline. Text wird nur dann ins Netzwerk gesendet, wenn Sie ausdrücklich **自定义在线翻译（OpenAI 兼容 API）** wählen und einen Anbieter konfigurieren. Prüfen Sie Eigennamen und Fachbegriffe in automatischen Ergebnissen immer anhand des Originals.
 
-## Highlights & Neuerungen in v1.0.2
+## Funktionen
+
+Version 1.0.3 korrigiert teilweise zweisprachige Untertitel, verlorene Wiedergabepositionen, die Wiederholung des letzten Satzes und Sprünge aus der A–B-Schleife. Auch die Wiederaufnahme der Fortschrittsanzeige, die Erkennung wiederholter Sätze und die Übersetzung kurzer Sätze wurden verbessert.
 
 - **Lokale Übersetzung beim ersten Import standardmäßig aktiv:** Wählt automatisch **自动生成双语（本地翻译）**, sobald ein lokales Modell bereitsteht, und fällt andernfalls auf **仅原文和时间轴** zurück.
 - **Nur fehlende Übersetzungen nachholen:** Bei importierten Titeln mit unübersetzten Zeilen ergänzt **本地补译** im Zweisprachig-Modus lokal nur die fehlenden Sätze — bestehende Übersetzungen, Zeitstempel und Fragen bleiben unverändert.

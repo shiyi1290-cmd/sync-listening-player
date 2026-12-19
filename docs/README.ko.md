@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Windows x64 오프라인 설치 파일 다운로드 (v1.0.2 &middot; 약 1.92 GB)</strong></a><br />
-        <sub>독립 CPU 런타임 + 양자화 Whisper &amp; Qwen 모델 포함 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Windows x64 오프라인 설치 파일 다운로드 (v1.0.3 &middot; 약 1.92 GB)</strong></a><br />
+        <sub>독립 CPU 런타임 + 양자화 Whisper &amp; Qwen 모델 포함 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10 (2004 이상) / Windows 11 x64 &middot; 여유 공간 10 GB 및 16 GB RAM 권장</sub><br />
         <sub><strong>중국어 간체 UI</strong> &middot; 8개 언어 음성 전사 및 번역 지원 (한 / 영 / 중 / 일 / 불 / 독 / 서 / 러)</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## 빠른 시작
 
-1. **설치:** `SyncListeningPlayer-1.0.2-Windows-x64.exe`를 내려받아 실행한 뒤 설치 마법사를 따릅니다. 전용 CPU 런타임, 양자화된 Whisper·Qwen 모델, 문서 리더가 포함되어 있으며 필요 시 WebView2도 자동 설치됩니다. 별도의 Python 설치, 모델 다운로드, API 키가 필요하지 않습니다.
+1. **설치:** `SyncListeningPlayer-1.0.3-Windows-x64.exe`를 내려받아 실행한 뒤 설치 마법사를 따릅니다. 전용 CPU 런타임, 양자화된 Whisper·Qwen 모델, 문서 리더가 포함되어 있으며 필요 시 WebView2도 자동 설치됩니다. 별도의 Python 설치, 모델 다운로드, API 키가 필요하지 않습니다.
 2. **오디오 가져오기:** 처음 실행하면 라이브러리는 비어 있습니다(외부 음원이나 문제집은 포함되지 않음). **导入音频**(오디오 가져오기)를 클릭해 오디오 파일과 선택적으로 프로젝트를 지정합니다.
    - **원문이 없어도 바로 사용:** 오디오만 넣어도 언어 감지, 문장별 타임스탬프 생성, 로컬 번역이 자동으로 진행됩니다.
    - **원문이나 자막이 있는 경우:** 일반 문서나 `SRT`/`VTT` 파일을 **完整原文**(원문)에 넣습니다. 언어 신뢰도가 높은 `SRT`/`VTT`는 기존 타임스탬프를 그대로 활용하고 Whisper 재인식을 건너뜁니다. 직접 준비한 번역문이 있다면 **完整译文**(번역문)에 넣어 자동 번역 대신 정렬할 수 있습니다.
@@ -58,7 +58,9 @@
 
 로컬 모드는 Windows 데스크톱 창 또는 로컬 브라우저에서 완전히 기기 내부로 동작하며 오디오와 텍스트를 외부로 보내지 않습니다. **自定义在线翻译（OpenAI 兼容 API）**를 직접 선택하고 공급자를 설정한 경우에만 번역할 텍스트가 해당 서비스로 전송됩니다. 자동 전사·번역 결과의 고유명사와 전문 용어는 원문과 대조해 확인하는 것을 권장합니다.
 
-## 주요 기능 및 v1.0.2 개선 사항
+## 주요 기능
+
+v1.0.3에서는 일부 문장에만 번역이 있는 자막 처리, 재생 위치 저장, 마지막 문장 반복, A–B 구간 밖의 근거 문장으로 이동하는 기능을 수정했습니다. 가져오기 중단 처리, 반복 발화 인식, 문맥을 반영한 짧은 문장 번역도 개선했습니다.
 
 - **최초 가져오기 시 로컬 번역 기본 활성화:** 로컬 번역 모델이 준비되어 있으면 처음 가져올 때 **自动生成双语（本地翻译）**가 기본 선택되며, 모델이 없을 때만 **仅原文和时间轴**로 전환됩니다.
 - **누락된 번역 문장만 보완:** 가져온 트랙에 번역이 비어 있는 문장이 있으면 이중언어 모드 도구 모음의 **本地补译** 버튼으로 빠진 문장만 로컬 번역합니다. 기존 번역, 타임스탬프, 문제는 그대로 유지됩니다.

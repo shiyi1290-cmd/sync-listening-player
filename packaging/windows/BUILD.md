@@ -1,4 +1,4 @@
-# Windows offline build — v1.0.2
+# Windows offline build — v1.0.3
 
 The installed app runs from a **private 64-bit CPython** directory. It does not change PATH, require a GPU or use a system copy of Python. The launcher starts the same desktop entry point as the source release, pointing audio jobs at the bundled worker. Model installation runs during Setup, not on first use.
 
@@ -57,7 +57,7 @@ On an isolated Windows machine, run the installed `SyncListeningPlayer.exe --smo
 
 On Windows, launch from both installed shortcuts. Check that the taskbar and title bar use the player icon rather than the Python icon, and that opening the second shortcut brings the same window to the front. Keep the two shortcut AppUserModelIDs in sync with `WINDOWS_APP_ID` in the desktop entry point across upgrades.
 
-## 1.0.2 installation checks
+## 1.0.3 installation checks
 
 The installer ships both SLPW1 archives. It expands each into a unique staging file,
 checks the reconstructed digest and applies optional Windows LZX file compression
@@ -73,3 +73,9 @@ Setup budgets extra disk space for both model expansion and the optional
 compression scratch space. It releases each archive as soon as that model is
 ready. If a compression attempt damages the temporary output, Setup re-expands
 that model once without compression before considering replacement.
+
+For 1.0.3, also run the optional isolated browser checks from the repository
+root: `python listening_player/tests/browser_playback.py --channel msedge`.
+Verify mixed single- and double-line cues, refresh an import while a JSON
+question sheet is attached, and check that a second server cannot delete
+a track during a local translation job. Use a disposable library, not user data.

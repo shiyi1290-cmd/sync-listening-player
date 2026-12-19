@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Windows x64 オフラインインストーラーをダウンロード（v1.0.2 &middot; 約 1.92 GB）</strong></a><br />
-        <sub>CPU 実行環境＋量子化 Whisper・Qwen モデル同梱 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Windows x64 オフラインインストーラーをダウンロード（v1.0.3 &middot; 約 1.92 GB）</strong></a><br />
+        <sub>CPU 実行環境＋量子化 Whisper・Qwen モデル同梱 &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10（2004 以降）/ Windows 11 x64 &middot; 空き容量 10 GB・メモリ 16 GB 推奨</sub><br />
         <sub><strong>画面表示：簡体字中国語</strong> &middot; 音声認識・翻訳は 8 言語対応（日 / 英 / 中 / 韓 / 仏 / 独 / 西 / 露）</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## クイックスタート
 
-1. **インストール：** `SyncListeningPlayer-1.0.2-Windows-x64.exe` をダウンロードしてダブルクリックし、案内に沿ってインストールします。専用の CPU 実行環境、量子化した Whisper と Qwen モデル、文書リーダーを内蔵しており、必要に応じて WebView2 も自動導入されます。別途 Python の導入やモデル取得、API キーは不要です。
+1. **インストール：** `SyncListeningPlayer-1.0.3-Windows-x64.exe` をダウンロードしてダブルクリックし、案内に沿ってインストールします。専用の CPU 実行環境、量子化した Whisper と Qwen モデル、文書リーダーを内蔵しており、必要に応じて WebView2 も自動導入されます。別途 Python の導入やモデル取得、API キーは不要です。
 2. **音声を取り込む：** 初回起動時のライブラリは空です（第三者の音源や教材は含まれていません）。**导入音频**（音声の取り込み）をクリックし、音声ファイル（任意でプロジェクト）を選びます。
    - **原文がなくても利用可能：** 音声だけでも言語判定・文単位のタイムスタンプ生成・ローカル翻訳まで実行できます。
    - **原文や字幕がある場合：** テキスト文書または `SRT`/`VTT` を **完整原文**（原文）に指定します。言語の確信度が高い `SRT`/`VTT` は既存タイムスタンプを活かし、Whisper の再認識を省略します。自分の訳文を使う場合は **完整译文**（訳文）に追加すると自動翻訳を行わず原文に揃えます。
@@ -58,7 +58,9 @@
 
 ローカルモードはすべて端末内（Windows デスクトップ画面またはローカルブラウザー）で完結し、音声とテキストを外部へ送信しません。**自定义在线翻译（OpenAI 兼容 API）** を明示的に選んだ場合のみ、翻訳対象のテキストが設定先のサービスへ送信されます。自動認識・翻訳に含まれる人名や専門用語は原文と照らし合わせて確認してください。
 
-## 主な特徴と v1.0.2 の改善点
+## 主な機能
+
+v1.0.3 では、一部の行だけに訳がある字幕の読み込み、再生位置の保存、最後の文のリピート、A–B 区間外の根拠文への移動を修正しました。中断したインポートの処理、繰り返し発話の認識、短文の文脈に応じた翻訳も改善しました。
 
 - **初回取り込みでローカル翻訳を既定化：** ローカル翻訳モデルが利用可能な場合、初回取り込み時に **自动生成双语（本地翻译）** を自動選択します。モデルが見つからない場合は **仅原文和时间轴** にフォールバックします。
 - **未翻訳の文だけをローカル補完：** 取り込み済みトラックに訳文が空の文がある場合、対訳表示のツールバーにある **本地补译** から欠けている文だけを補完でき、既存の訳文・タイムスタンプ・問題はそのまま保持されます。

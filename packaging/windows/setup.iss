@@ -1,7 +1,7 @@
 ﻿#ifndef Bundle
   #error Define Bundle as a staging directory
 #endif
-#define Version "1.0.2"
+#define Version "1.0.3"
 #define Product "同步精听播放器"
 #define Program "SyncListeningPlayer.exe"
 [Setup]

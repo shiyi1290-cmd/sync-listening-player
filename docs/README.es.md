@@ -20,8 +20,8 @@
   <table>
     <tr>
       <td align="center">
-        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SyncListeningPlayer-1.0.2-Windows-x64.exe"><strong>Descargar instalador sin conexión para Windows x64 (v1.0.2 &middot; ~1,92 GB)</strong></a><br />
-        <sub>Entorno CPU integrado + modelos cuantizados Whisper y Qwen &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.2/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SyncListeningPlayer-1.0.3-Windows-x64.exe"><strong>Descargar instalador sin conexión para Windows x64 (v1.0.3 &middot; ~1,92 GB)</strong></a><br />
+        <sub>Entorno CPU integrado + modelos cuantizados Whisper y Qwen &middot; <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/v1.0.3/SHA256SUMS.txt">SHA256SUMS.txt</a></sub><br />
         <sub>Windows 10 (2004+) / Windows 11 x64 &middot; Se recomiendan 10 GB libres en disco y 16 GB de RAM</sub><br />
         <sub><strong>Interfaz en chino simplificado</strong> &middot; Transcripción y traducción en 8 idiomas (ES, EN, ZH, JA, KO, FR, DE, RU)</sub>
       </td>
@@ -37,7 +37,7 @@
 
 ## Inicio rápido
 
-1. **Instalar:** Descarga `SyncListeningPlayer-1.0.2-Windows-x64.exe`, haz doble clic y sigue el asistente. Incluye su propio entorno CPU, los modelos cuantizados Whisper y Qwen, lectores de documentos e instala WebView2 si hace falta —sin instalar Python aparte, descargar modelos ni usar claves API.
+1. **Instalar:** Descarga `SyncListeningPlayer-1.0.3-Windows-x64.exe`, haz doble clic y sigue el asistente. Incluye su propio entorno CPU, los modelos cuantizados Whisper y Qwen, lectores de documentos e instala WebView2 si hace falta —sin instalar Python aparte, descargar modelos ni usar claves API.
 2. **Importar tu audio:** La biblioteca empieza vacía (no incluye grabaciones ni colecciones de terceros). Haz clic en **导入音频** (Importar audio), elige un archivo de audio y, si lo deseas, un proyecto.
    - **Sin transcripción previa:** Funciona directamente solo con audio: detecta el idioma, genera marcas de tiempo por frase y traduce en local.
    - **¿Ya tienes transcripción o subtítulos?** Añade un documento de texto o un archivo `SRT`/`VTT` en **完整原文** (Transcripción). Los archivos `SRT`/`VTT` con alta confianza reutilizan sus marcas de tiempo y evitan volver a ejecutar Whisper. Añade tu propia traducción en **完整译文** (Traducción) para alinearla en lugar de traducir automáticamente.
@@ -58,7 +58,9 @@ Aplica OCR primero a los PDF escaneados.
 
 En modo local todo se ejecuta en tu equipo (ventana de escritorio en Windows o navegador local) y ni el audio ni el texto salen del ordenador. El texto solo se envía por red si eliges explícitamente **自定义在线翻译（OpenAI 兼容 API）** y configuras un proveedor. Conviene revisar nombres propios y términos técnicos en los resultados automáticos.
 
-## Funciones destacadas y novedades de v1.0.2
+## Funciones principales
+
+La versión 1.0.3 corrige los subtítulos parcialmente bilingües, la pérdida de la posición de reproducción, la repetición de la última frase y los saltos fuera del bucle A–B. También mejora la gestión de importaciones interrumpidas, el reconocimiento de frases repetidas y la traducción de frases cortas en contexto.
 
 - **Traducción local predeterminada en la primera importación:** Selecciona automáticamente **自动生成双语（本地翻译）** si hay un modelo local disponible; si no, vuelve a **仅原文和时间轴**.
 - **Completar solo las frases sin traducir:** En pistas importadas con líneas pendientes, pulsa **本地补译** en modo bilingüe para traducir en local únicamente las frases vacías, conservando traducciones existentes, marcas de tiempo y preguntas.
