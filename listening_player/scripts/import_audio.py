@@ -596,7 +596,7 @@ def translate_local_qwen(
             for seg in batch:
                 original = seg["en"]
                 if has_chat_template:
-                    messages = local_messages(original, source_lang, target_lang, retry)
+                    messages = local_messages(original, source_lang, target_lang, retry, seg.get("previous", ""))
                     prompts.append(
                         tokenizer.apply_chat_template(
                             messages, tokenize=False, add_generation_prompt=True
@@ -782,7 +782,7 @@ def fill_translations(args: argparse.Namespace) -> int:
         if not missing:
             raise ValueError("没有需要补译的句子")
         report("running", 3, f"正在本地补译 {len(missing)} 句…")
-        translate_once(missing, translate_local_model,
+        translate_once(rows, translate_local_model, use_context=True,
                        progress=lambda done, total: report("running", 5 + int(done * 90 / total),
                                                           f"正在本地补译（{done}/{total}）"),
                        model_dir=args.local_model_path, source_lang=src, target_lang=tgt)
@@ -875,13 +875,17 @@ def run_pipeline(args: argparse.Namespace) -> int:
         if mode != "subtitle" or not metadata["detected_lang"]:
             report("running", "transcribing", 16, "正在检测语音并加载 Whisper 模型...")
             anchors = [] if mode == "aligned" else None
-            raw = transcribe_slices(audio, duration, ta.detect_vad_regions(audio, duration),
+            # Decode drill repetitions separately after a full second of silence.
+            # Whisper may otherwise collapse two readings into a single sentence.
+            regions = ta.detect_vad_regions(audio, duration, merge_gap=1.0 if mode == "asr" else 1.6)
+            raw = transcribe_slices(audio, duration, regions,
                                     on_asr_progress, args.source_lang, rows, anchors, on_language)
         lang = metadata["detected_lang"]
         report("running", "segmenting", 60, "正在对齐原文与语音边界...", duration=duration)
         if mode == "asr":
             if not raw:
                 raise ValueError("未能从该音频中识别出有效语音内容")
+            text_align.merge_asr_tail_echo(raw, duration)
             rows = merge_complete_sentences(tag_segments(raw), duration, lang)
             text_align.clamp(rows, duration)
         elif mode == "aligned":
@@ -911,7 +915,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
         if pending and args.translate_mode != "none":
             report("running", "translating", 66, f"正在翻译 {len(pending)} 句...", duration=duration)
             if args.translate_mode == "local":
-                translate_once(pending, translate_local_model, progress=on_progress,
+                translate_once(rows, translate_local_model, use_context=True, progress=on_progress,
                                model_dir=args.local_model_path, **pair)
             elif args.translate_mode == "openai":
                 translate_openai_api(pending, args.api_base or "https://api.openai.com/v1",

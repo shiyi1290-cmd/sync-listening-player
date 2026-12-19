@@ -45,7 +45,7 @@ def discover_sets():
     return sets
 
 
-def detect_vad_regions(audio: np.ndarray, duration: float):
+def detect_vad_regions(audio: np.ndarray, duration: float, *, merge_gap: float = 1.6):
     """Energy-based VAD to split long CET-6 exam pauses and avoid hallucinations."""
     if audio.size == 0:
         return [(0.0, duration)]
@@ -77,10 +77,10 @@ def detect_vad_regions(audio: np.ndarray, duration: float):
     if not intervals:
         return [(0.0, duration)]
 
-    # Merge gaps < 1.6s
+    # Keep longer pauses as independent decoding regions.
     merged = [intervals[0]]
     for st, en in intervals[1:]:
-        if st - merged[-1][1] < 1.6:
+        if st - merged[-1][1] < merge_gap:
             merged[-1][1] = en
         else:
             merged.append([st, en])

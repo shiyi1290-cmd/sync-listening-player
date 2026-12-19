@@ -64,33 +64,50 @@ def translation_script_ok(source: str, translated: str, target_lang: str) -> boo
     return True
 
 
-def local_messages(text, source, target, retry=False):
+def local_messages(text, source, target, retry=False, previous=""):
     if retry:
         return [{"role": "system", "content": "只翻译用户提供的字幕，保留原意，不要复述原文、解释或添加标签。"},
                 {"role": "user", "content": f"请译成{_LANG.get(target, target)}：\n{text}"}]
+    if previous:
+        language = _LANG.get(target, target).split(" (")[0]
+        return [{"role": "system", "content": "You are a professional subtitle translator. Translate only the current line. "
+                "Use the previous line for disambiguation. No explanations."},
+                {"role": "user", "content": f"Previous line: {previous}\nCurrent line: {text}\n"
+                 f"{language} translation of the current line:"}]
     return [{"role": "system", "content": "You are a professional translator. Only return the translated text."},
             {"role": "user", "content": f"Translate from {_LANG.get(source, source)} to {_LANG.get(target, target)}:\n{text}"}]
 
 
-def translate_once(rows, translator, progress=None, **kwargs):
-    """Batch exact duplicates once per job, then restore every cue in original order."""
+def translate_once(rows, translator, progress=None, *, use_context=False, **kwargs):
+    """Group identical requests, preserving context before filtering and batching."""
     groups = defaultdict(list)
-    for row in rows:
+    for i, row in enumerate(rows):
         if not (row.get("zh") or "").strip() and row["en"].strip():
-            groups[row["en"]].append(row)
+            previous = ""
+            # Keep longer, self-contained lines on the original prompt: a small
+            # local model can otherwise mix names and details from two sentences.
+            if use_context and i and len(row["en"]) <= 64:
+                prev = rows[i - 1]
+                if (prev.get("group") == row.get("group") and prev.get("section") == row.get("section")
+                        and prev.get("kind") != "direction"):
+                    previous = prev["en"].strip()[-160:]
+            groups[row["en"], previous].append(row)
     if not groups:
         return
-    unique = [same[0] for same in groups.values()]
+    # Prompt context stays on temporary requests, never in the saved transcript.
+    unique = [dict(en=text, previous=previous, zh="") for text, previous in groups]
     unique.sort(key=lambda r: len(r["en"]))
+    pending = sum(map(len, groups.values()))
 
     def notify(done, total):
         if progress:
-            progress(round(done * len(rows) / max(total, 1)), len(rows))
+            progress(round(done * pending / max(total, 1)), pending)
 
     translator(unique, on_progress=notify, **kwargs)
-    for text, same in groups.items():
-        result = same[0].get("zh", "")
+    for request in unique:
+        text = request["en"]
+        result = request["zh"]
         if not translation_script_ok(text, result, kwargs["target_lang"]):
             result = ""
-        for row in same:
+        for row in groups[text, request["previous"]]:
             row["zh"] = result

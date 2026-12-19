@@ -189,19 +189,19 @@ def _split_cue_pair(lines):
     return best
 
 
-def bilingual_order(cue_lines_list, source, target):
-    # Only split when the majority shows a *consistent* pair of languages/scripts.
-    labels = Counter()
-    for lines in cue_lines_list:
-        sp = _split_cue_pair(lines)
-        if sp is not None:
-            _, a, b = sp
-            labels[a, b] += 1
+def _majority_pair(splits):
+    # Only a consistent majority can establish a layout for ambiguous cues.
+    labels = Counter(split[1:] for split in splits if split is not None)
     if not labels:
         return None
-    (first, second), count = labels.most_common(1)[0]
-    if 2 * count <= len(cue_lines_list):
+    pair, count = labels.most_common(1)[0]
+    return pair if 2 * count > len(splits) else None
+
+
+def _pair_order(pair, source, target):
+    if pair is None:
         return None
+    first, second = pair
     if source != "auto":
         if source in (first, second):
             return int(second == source)
@@ -216,25 +216,62 @@ def bilingual_order(cue_lines_list, source, target):
     return 0
 
 
+def bilingual_order(cue_lines_list, source, target):
+    pair = _majority_pair([_split_cue_pair(lines) for lines in cue_lines_list])
+    return _pair_order(pair, source, target)
+
+
+def _timed_pair(lines, split, layout, source, target):
+    if split is None and layout is not None and len(lines) == 2:
+        split = (1, script(lines[0]), script(lines[1]))
+    if split is None:
+        return None
+    k, a, b = split
+    top, bottom = join_text(lines[:k], a), join_text(lines[k:], b)
+    if family(a) != family(b) and source != "auto" and family(source) in (a, b):
+        # A known source script identifies the original even when the selected
+        # target differs from the translation already present in the file.
+        order = int(b == family(source))
+    elif layout is None:
+        # A minority cue must identify both sides without imposing a layout on other cues.
+        src, tgt = (family(source), family(target)) if "latin" in (a, b) else (source, target)
+        if src == tgt or tgt not in (a, b) or src not in ("auto", a, b):
+            return None
+        # A place name like "Los Angeles" alone is not evidence of a Spanish translation.
+        if family(a) == family(b) and any(timed_language([{"en": text}]) != lang
+                                          for text, lang in ((top, a), (bottom, b))):
+            return None
+        order = int(a == tgt)
+    else:
+        # Use the file's actual scripts, not the selected translation language.
+        if (a and family(a) == family(b) and family(layout[0]) != family(layout[1])
+                and _timing_chars(top) != _timing_chars(bottom)):
+            return None
+        order = _pair_order(layout, source, target)
+        if family(a) != family(b) and (b, a) == layout:
+            order = 1 - order
+    return (top, bottom) if order == 0 else (bottom, top)
+
+
 def parse_file(path, source="auto", target="zh", *, bilingual=True):
     text = read_text(path).replace("\r\n", "\n").replace("\r", "\n").strip()
     rows = []
     if Path(path).suffix.lower() in TIMED_EXTS:
         blocks = sorted(cues(text), key=lambda row: row["start"])
-        order = bilingual_order([r["lines"] for r in blocks], source, target) if bilingual else None
+        splits = [_split_cue_pair(r["lines"]) for r in blocks] if bilingual else []
+        layout = _majority_pair(splits)
+        if layout and source == "auto" and "latin" in layout and family(target) == "latin":
+            # In a reversed layout, only infer a Latin target when the text
+            # actually identifies that language (not e.g. English for French).
+            latin = [{"en": " ".join(r["lines"][:sp[0]] if sp[1] == "latin" else r["lines"][sp[0]:])}
+                     for r, sp in zip(blocks, splits) if sp and "latin" in sp[1:]]
+            if timed_language(latin) == target:
+                source = layout[1] if layout[0] == "latin" else layout[0]
         for i, row in enumerate(blocks):
             lines = row.pop("lines")
-            sp = _split_cue_pair(lines) if order is not None else None
-            # Follow the file's established two-line convention for ambiguous
-            # cues (names, identical announcements or two Latin languages).
-            # Never infer bilingual layout from two lines alone.
-            if order is not None and sp is None and len(lines) == 2:
-                sp = (1, script(lines[0]), script(lines[1]))
-            if order is not None and sp is not None:
-                k, la, lb = sp
-                top_txt = join_text(lines[:k], la)
-                bot_txt = join_text(lines[k:], lb)
-                en, zh = (top_txt, bot_txt) if order == 0 else (bot_txt, top_txt)
+            pair = _timed_pair(lines, splits[i], layout, source, target) if bilingual else None
+            if pair is not None:
+                en, zh = pair
             else:
                 lang = script("".join(lines)) if source == "auto" else source
                 en, zh = join_text(lines, lang), ""
@@ -258,6 +295,22 @@ def parse_file(path, source="auto", target="zh", *, bilingual=True):
     if not rows:
         raise ValueError("未找到有效的正文或字幕时间轴")
     return rows
+
+
+def merge_asr_tail_echo(rows, duration):
+    """Fold a long, verbatim Whisper echo squeezed into the final fraction of a second."""
+    if len(rows) < 2:
+        return
+    prev, tail = rows[-2:]
+    span = tail["end"] - tail["start"]
+    # At EOF the decoder can repeat the last phrase with only the leftover
+    # milliseconds. Keep plausible repeats, short responses and actual pauses.
+    if (abs(tail["end"] - duration) <= .05 and abs(tail["start"] - prev["end"]) <= .05
+            and 0 < span <= .75 and 4 * span < prev["end"] - prev["start"]
+            and tail["en"].casefold() == prev["en"].casefold()
+            and len(_timing_chars(tail["en"])) >= max(16, 40 * span)):
+        prev["end"] = tail["end"]
+        rows.pop()
 
 
 def clamp(rows, duration):

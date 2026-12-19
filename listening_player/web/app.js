@@ -119,6 +119,7 @@
     lastDirSkipKey: null,
     lastPosSaveAt: 0,
     pendingRestorePos: false,
+    positionTouched: false,
     toastTimer: null,
     selectedImportFile: null,
     selectedTranscriptFile: null,
@@ -700,7 +701,8 @@
 
   // Playback position persistence (strictly guarded against cross-track leakage!)
   function savePlaybackPosition(setId = state.currentSetId) {
-    if (state.isSwitchingSet) return;
+    // Selecting a track loads it at zero; that alone must not overwrite a bookmark.
+    if (state.isSwitchingSet || !state.positionTouched) return;
     if (!setId || state.loadedAudioSetId !== setId) return;
     if (!els.audio.src || els.audio.readyState < 1) return;
     const t = els.audio.currentTime;
@@ -781,6 +783,7 @@
 
   function seekTo(seconds, autoPlay = false, syncTimeOverride = null, sentenceIdx = -1) {
     if (!els.audio.src) return;
+    state.positionTouched = true;
     state.pendingRestorePos = false;
     state.pausedSentence = -1;
     state.pauseBoundary = null;
@@ -963,6 +966,12 @@
     state.abB = null;
     updateABUI();
     if (!silent) showToast("已清除 A-B 循环");
+  }
+
+  function clearABIfOutside(targetTime) {
+    if (state.abA !== null && state.abB !== null && (targetTime < state.abA || targetTime >= state.abB)) {
+      clearABLoop();
+    }
   }
 
   function updateABUI() {
@@ -2800,6 +2809,7 @@
       idx = state.segments.findIndex((s) => s.group === qObj.group && !isSkippableDirection(s));
     }
     if (idx >= 0) {
+      clearABIfOutside(getSegSyncStart(state.segments[idx]));
       jumpToSegmentIndex(idx, true);
     } else if (qObj && resolveEvidenceInfo(qObj).hasEvidence) {
       jumpToEvidence(qObj);
@@ -2877,6 +2887,7 @@
     state.autoFollow = true;
     els.backToCurrentBtn.classList.add("hidden");
     const targetTime = info.time !== null ? info.time : getSegSyncStart(state.segments[info.segIdx]);
+    clearABIfOutside(targetTime);
     seekTo(Math.max(0, targetTime - 0.04), true, targetTime + 0.01, info.segIdx);
     if (info.segIdx >= 0) {
       scrollToSegmentIndex(info.segIdx, false);
@@ -3206,6 +3217,7 @@
     state.lastDirSkipKey = null;
     state.lastPosSaveAt = 0;
     state.pendingRestorePos = Boolean(restoreSavedPos);
+    state.positionTouched = false;
 
     state.starredOnly = false;
     state.starredLoop = false;
@@ -5354,6 +5366,10 @@
       startRafLoop();
     });
 
+    els.audio.addEventListener("playing", () => {
+      state.positionTouched = true;
+    });
+
     els.audio.addEventListener("pause", () => {
       if (!state.isSwitchingSet) {
         savePlaybackPosition();
@@ -5389,7 +5405,12 @@
       state.pausedSentence = -1;
       updatePlayButtonUI();
       stopRafLoop();
-      if (state.starredOnly && state.starredLoop && !state.singleLoop) {
+      // The last cue may end before its 60 ms loop padding can elapse.
+      const loopSeg = state.singleLoop && state.segments[state.singleLoopSegIdx];
+      if (loopSeg) {
+        const start = getSegSyncStart(loopSeg);
+        seekTo(start - 0.04, true, start + 0.01);
+      } else if (state.starredOnly && state.starredLoop) {
         const starredSegs = playableStarredSegments();
         if (starredSegs.length > 0) {
           state.lastStarredSegId = starredSegs[0].id;

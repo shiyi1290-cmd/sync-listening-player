@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager, ExitStack
 from email import policy
 from email.parser import Parser
 import io
@@ -385,8 +386,8 @@ def delete_set_by_id(set_id: str) -> tuple[int, dict]:
         return int(HTTPStatus.BAD_REQUEST), {"error": f"Invalid set_id: {set_id}"}
 
     # Check and delete under the same lock as fill admission and question writes.
-    with BOUNDARY_LOCK:
-        if JOB_MANAGER.is_set_busy(set_id):
+    with BOUNDARY_LOCK, _edit_track(set_id) as writable:
+        if not writable:
             return int(HTTPStatus.CONFLICT), {"error": f"{set_id} 正在处理中，请等待任务结束后再删除"}
         targets = _collect_set_files(set_id)
         if not targets:
@@ -888,6 +889,86 @@ def remove_set_project_assignment(set_id: str) -> None:
                 save_projects_store(store)
 
 
+def _track_lock(set_id: str) -> pathlib.Path:
+    # New imports already use job_<stamp> for custom_<stamp>. A later fill has
+    # a distinct job ID, but must still exclude edits to the original track.
+    return JOBS_DIR / ("job_" + set_id.removeprefix("custom_") + ".lock")
+
+
+def _claim_job(path: pathlib.Path):
+    """Hold a non-blocking lease across atomic status replacements and worker startup."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lease = path.with_suffix(".lock").open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            lease.seek(0)
+            msvcrt.locking(lease.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if not os.path.samestat(os.fstat(lease.fileno()), os.stat(lease.name)):
+                raise BlockingIOError("Track lease changed")
+    except OSError:
+        lease.close()
+        raise
+    return lease
+
+
+def _release_job(lease) -> None:
+    # Windows denies unlink of an open file. On POSIX unlink while still
+    # holding the lock so that we cannot remove a subsequent owner's lease.
+    if os.name == "nt":
+        lease.close()
+    try:
+        pathlib.Path(lease.name).unlink(missing_ok=True)
+    except OSError:
+        pass
+    finally:
+        lease.close()
+
+
+@contextmanager
+def _edit_track(set_id: str):
+    """Hold the same lease as an import/fill for the entire read-modify-write."""
+    if not set_id.startswith("custom_"):
+        yield True
+        return
+    try:
+        lease = _claim_job(_track_lock(set_id))
+    except OSError:
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        _release_job(lease)
+
+
+def _upload_identity(path: pathlib.Path) -> list:
+    stat = path.stat()
+    return [path.name, stat.st_ino, stat.st_size, stat.st_mtime_ns]
+
+
+def _discard_queued_import(job: dict) -> None:
+    """Only a new, never-started import owns a disposable copy. Old records lack proof."""
+    sid = job["set_id"]
+    identity = job.get("queued_upload")
+    if (job.get("kind") == "fill" or job.get("import_mode") == "fill"
+            or sid != "custom_" + job["job_id"][4:] or not isinstance(identity, list)
+            or not identity or not isinstance(identity[0], str)):
+        return
+    ext = pathlib.Path(identity[0]).suffix
+    if ext not in ALLOWED_AUDIO_EXTS or identity[0] != sid + ext:
+        return
+    audio = UPLOADS_DIR / identity[0]
+    if ((DATA_DIR / (sid + ".json")).exists() or (SUBTITLES_DIR / (sid + ".srt")).exists()
+            or audio.is_symlink() or not audio.is_file() or _upload_identity(audio) != identity):
+        return
+    audio.unlink()
+    remove_set_project_assignment(sid)
+
+
 class JobManager:
     """Serial single-GPU worker queue for background audio import jobs."""
 
@@ -906,14 +987,10 @@ class JobManager:
                 self._worker_started = True
 
     def is_set_busy(self, set_id: str) -> bool:
-        with self._lock:
-            job_id = self._live_set_jobs.get(set_id)
-        if not job_id:
+        if not _track_lock(set_id).exists():
             return False
-        job = self.get_job(job_id)
-        if job and job.get("status") in ("done", "error"):
-            return False
-        return True
+        with _edit_track(set_id) as writable:
+            return not writable
 
     def has_active_jobs(self) -> bool:
         with self._lock:
@@ -930,9 +1007,12 @@ class JobManager:
         if not set_id.startswith("custom_"):
             return 403, {"error": "仅支持为自己导入的曲目补译"}
         path = DATA_DIR / f"{set_id}.json"
-        with BOUNDARY_LOCK:
-            if self.is_set_busy(set_id):
+        with BOUNDARY_LOCK, ExitStack() as cleanup:
+            try:
+                lease = _claim_job(_track_lock(set_id))
+            except (BlockingIOError, PermissionError):
                 return 409, {"error": "该曲目正在处理中，请等待任务完成"}
+            cleanup.callback(_release_job, lease)
             try:
                 data = json.loads(path.read_text(encoding="utf-8-sig"))
             except FileNotFoundError:
@@ -967,8 +1047,9 @@ class JobManager:
                 job_id="job_" + stamp, set_id=set_id, title=str(data.get("title") or set_id),
                 source_filename=str(data.get("source_filename") or audio.name),
                 audio_path=audio, audio_rel=audio_rel, source_lang=source, target_lang=target,
-                translate_mode="local", local_model_path=model["path"], fill_missing=True,
+                translate_mode="local", local_model_path=model["path"], fill_missing=True, lease=lease,
             )
+            cleanup.pop_all()  # The worker now owns this lease.
         return 202, job
 
     def submit(
@@ -992,6 +1073,7 @@ class JobManager:
         translation_file: pathlib.Path | None = None,
         questions_file: pathlib.Path | None = None,
         fill_missing: bool = False,
+        lease=None,
     ) -> dict:
         JOBS_DIR.mkdir(parents=True, exist_ok=True)
         now_iso = datetime.now().isoformat(timespec="seconds")
@@ -1020,6 +1102,8 @@ class JobManager:
         }
         if fill_missing:
             initial.update(kind="fill", message="已加入本地补译队列")
+        elif audio_path.parent == UPLOADS_DIR:
+            initial["queued_upload"] = _upload_identity(audio_path)
         status_path = JOBS_DIR / f"{job_id}.json"
 
         task = {
@@ -1043,40 +1127,68 @@ class JobManager:
             "status_path": status_path,
         }
         self._ensure_worker()
-        with self._lock:
-            # Pollers must not reconcile a new status before the job is registered.
-            atomic_write_json(status_path, initial)
-            self._live_job_ids.add(job_id)
-            self._live_set_jobs[set_id] = job_id
+        task["lease"] = lease or _claim_job(_track_lock(set_id))
+        try:
+            with self._lock:
+                # Pollers must not reconcile a new status before the job is registered.
+                atomic_write_json(status_path, initial)
+                self._live_job_ids.add(job_id)
+                self._live_set_jobs[set_id] = job_id
+        except OSError:
+            if lease is None:
+                _release_job(task["lease"])
+            raise
         self._queue.put(task)
         return initial
+
+    @staticmethod
+    def _read_job(path: pathlib.Path) -> dict | None:
+        # Uploads such as job_..._questions_file.json live alongside real statuses.
+        if path.stem.endswith(("_questions_file", "_transcript_file", "_translation_file")):
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return None
+        if (not isinstance(data, dict) or data.get("job_id") != path.stem
+                or not isinstance(data.get("set_id"), str) or not SET_ID_RE.fullmatch(data["set_id"])
+                or data.get("status") not in ("queued", "running", "done", "error")
+                or not isinstance(data.get("created_at", ""), str)):
+            return None
+        return data
 
     def _read_and_reconcile_job(self, path: pathlib.Path) -> dict | None:
         # Take the liveness snapshot before reading: a worker can finish and
         # remove its ID between the file read and the liveness check.
         with self._lock:
             is_live = path.stem in self._live_job_ids
+        data = self._read_job(path)
+        if not data or is_live or data["status"] not in ("queued", "running"):
+            return data
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            return None
-        job_id = str(data.get("job_id") or path.stem)
-        status = data.get("status")
-        if status in ("queued", "running"):
-            if not is_live:
-                data["status"] = "error"
-                data["stage"] = "error"
-                data["message"] = "任务已中断"
-                data["error"] = ("本地补译已中断，请重试。" if data.get("kind") == "fill"
-                                 else "服务曾经重启或退出，该后台导入任务已中断，请重新导入。")
-                data["updated_at"] = datetime.now().isoformat(timespec="seconds")
-                for leftover in JOBS_DIR.glob(f"{job_id}_*"):
-                    if leftover.is_file():
-                        leftover.unlink(missing_ok=True)
-                try:
-                    atomic_write_json(path, data)
-                except Exception:
-                    pass
+            lease = _claim_job(_track_lock(data["set_id"]))
+        except OSError:
+            return data  # Another server may still own this queue or worker.
+        try:
+            # A worker may have completed since the first read.
+            data = self._read_job(path)
+            if not data or data["status"] not in ("queued", "running"):
+                return data
+            if data["status"] == "queued" and data.get("stage") == "queued" and data.get("queued_upload"):
+                _discard_queued_import(data)
+                for field in ("transcript_file", "translation_file", "questions_file"):
+                    for attachment in JOBS_DIR.glob(f"{path.stem}_{field}.*"):
+                        attachment.unlink(missing_ok=True)
+            data.update(status="error", stage="error", message="任务已中断",
+                        updated_at=datetime.now().isoformat(timespec="seconds"))
+            data["error"] = ("本地补译已中断，请重试。" if data.get("kind") == "fill"
+                             else "服务曾经重启或退出，该后台导入任务已中断，请重新导入。")
+            atomic_write_json(path, data)
+        except OSError:
+            # Leave the on-disk status available for a later retry.
+            data.update(status="error", stage="error", error="中断任务清理失败，请检查文件权限。")
+        finally:
+            _release_job(lease)
         return data
 
     def get_job(self, job_id: str) -> dict | None:
@@ -1152,6 +1264,13 @@ class JobManager:
                     env.pop("IMPORT_API_KEY", None)
                     env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
 
+                # Commit the handoff before spawning: a surviving child must never
+                # be confused with an upload that did not leave the queue.
+                starting = json.loads(status_path.read_text(encoding="utf-8"))
+                starting.pop("queued_upload", None)
+                starting.update(status="running", stage="starting", message="正在启动处理任务…",
+                                updated_at=datetime.now().isoformat(timespec="seconds"))
+                atomic_write_json(status_path, starting)
                 proc = subprocess.run(
                     cmd,
                     cwd=str(PLAYER_DIR),
@@ -1207,6 +1326,7 @@ class JobManager:
                 )
                 atomic_write_json(status_path, cur)
             finally:
+                _release_job(task["lease"])
                 for key in ("transcript_file", "translation_file", "questions_file"):
                     if task.get(key):
                         try:
@@ -1626,8 +1746,8 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
             return reject(400, str(exc))
 
         try:
-            with BOUNDARY_LOCK:
-                if JOB_MANAGER.is_set_busy(set_id):
+            with BOUNDARY_LOCK, _edit_track(set_id) as writable:
+                if not writable:
                     return reject(409, "该曲目正在后台处理中，请稍后再试")
                 payload = json.loads(data_path.read_text(encoding="utf-8"))
                 segments = payload.get("segments") or []
@@ -1666,10 +1786,10 @@ class CET6ListeningHandler(BaseHTTPRequestHandler):
             return
         path = DATA_DIR / f"{set_id}.json"
         try:
-            with BOUNDARY_LOCK:
+            with BOUNDARY_LOCK, _edit_track(set_id) as writable:
                 payload = json.loads(path.read_text(encoding="utf-8"))
                 if "pause_skips" not in payload:
-                    if JOB_MANAGER.is_set_busy(set_id):
+                    if not writable:
                         self._send_error_json(409, "该曲目正在后台处理中，请稍后再试", send_body)
                         return
                     if not _resolve_existing_audio_rel(payload.get("audio_rel")):
