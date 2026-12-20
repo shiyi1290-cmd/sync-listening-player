@@ -26,6 +26,13 @@
         <sub><strong>Benutzeroberfläche: Vereinfachtes Chinesisch</strong> &middot; Transkription &amp; Übersetzung in 8 Sprachen (DE, EN, ZH, JA, KO, FR, ES, RU)</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>Android-APK herunterladen (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Ab Android 8.0 · Oberfläche auf Chinesisch (vereinfacht) · Offline-Transkription und Übersetzung aus dem Englischen ins vereinfachte Chinesisch</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="../android/README.md">Android-Anleitung</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -35,7 +42,7 @@
 
 > **Hinweis zur Oberfläche:** Die Programmoberfläche ist auf **Vereinfachtem Chinesisch**. Transkription und Übersetzung unterstützen 8 Sprachen: Deutsch, Englisch, Chinesisch, Japanisch, Koreanisch, Französisch, Spanisch und Russisch. Die genauen chinesischen Schaltflächennamen stehen in dieser Anleitung jeweils dabei.
 
-## Schnellstart
+## Schnellstart für Windows
 
 1. **Installieren:** Laden Sie `SyncListeningPlayer-1.0.3-Windows-x64.exe` herunter, starten Sie die Datei per Doppelklick und folgen Sie dem Assistenten. Das Paket enthält eine eigene CPU-Laufzeitumgebung, quantisierte Whisper- und Qwen-Modelle sowie Dokument-Reader und installiert bei Bedarf WebView2 — ohne separates Python, Modell-Downloads oder API-Schlüssel.
 2. **Audio importieren:** Die Bibliothek ist beim ersten Start leer (es werden keine fremden Aufnahmen oder Aufgabenpakete mitgeliefert). Klicken Sie auf **导入音频** (Audio importieren), wählen Sie eine Audiodatei und optional ein Projekt.

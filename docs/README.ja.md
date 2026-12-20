@@ -26,6 +26,13 @@
         <sub><strong>画面表示：簡体字中国語</strong> &middot; 音声認識・翻訳は 8 言語対応（日 / 英 / 中 / 韓 / 仏 / 独 / 西 / 露）</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>Android 版 APK をダウンロード (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Android 8.0 以降 · UI は簡体字中国語 · オフラインで文字起こしと英語から簡体字中国語への翻訳</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="../android/README.md">Android ガイド</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -35,7 +42,7 @@
 
 > **UI 言語について：** アプリの画面表示は**簡体字中国語**です。音声認識と翻訳は日本語・英語・中国語・韓国語・フランス語・ドイツ語・スペイン語・ロシア語の 8 言語に対応しています。以下では画面上の中国語ボタン名を併記しています。
 
-## クイックスタート
+## Windows 版クイックスタート
 
 1. **インストール：** `SyncListeningPlayer-1.0.3-Windows-x64.exe` をダウンロードしてダブルクリックし、案内に沿ってインストールします。専用の CPU 実行環境、量子化した Whisper と Qwen モデル、文書リーダーを内蔵しており、必要に応じて WebView2 も自動導入されます。別途 Python の導入やモデル取得、API キーは不要です。
 2. **音声を取り込む：** 初回起動時のライブラリは空です（第三者の音源や教材は含まれていません）。**导入音频**（音声の取り込み）をクリックし、音声ファイル（任意でプロジェクト）を選びます。

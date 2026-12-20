@@ -1,0 +1,18 @@
+English to Simplified Chinese — offline translation
+
+Helsinki-NLP/opus-mt-en-zh, revision 408d9bc410a388e1d9aef112a2daba955b945255
+Language Technology Research Group, University of Helsinki; OPUS-MT
+Jörg Tiedemann and Santhosh Thottingal (2020), OPUS-MT — Building open
+translation services for the World, EAMT 2020.
+https://huggingface.co/Helsinki-NLP/opus-mt-en-zh
+
+The bundled INT8 ONNX export (including an extra alignment output) and
+runtime vocabulary were prepared by ukrbublik, revision
+5222c3a40932f04a0864804a68c766746a7b7a56:
+https://huggingface.co/ukrbublik/opus-mt-en-zh-int8-shift-att
+The model and vocabulary are provided under Apache License 2.0. See
+Apache-2.0.txt. The app supplies its own Java tokenization and decoding code.
+
+Microsoft ONNX Runtime 1.23.2 (Android), MIT license.
+https://github.com/microsoft/onnxruntime/releases/tag/v1.23.2
+See ONNX-Runtime-LICENSE.txt and ONNX-Runtime-ThirdPartyNotices.txt.

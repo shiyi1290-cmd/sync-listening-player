@@ -26,6 +26,13 @@
         <sub><strong>Simplified Chinese UI</strong> &middot; Transcription &amp; translation in 8 languages (EN, ZH, JA, KO, FR, DE, ES, RU)</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>Download Android APK (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Android 8.0+ · Simplified Chinese UI · Offline transcription and English → Simplified Chinese translation</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="android/README.md">Android guide</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -33,9 +40,9 @@
 
 ![A station announcement with synchronized English and Chinese subtitles and a listening quiz](docs/player.png)
 
-> **Interface note:** The application UI is in **Simplified Chinese**. Transcription and translation support English, Chinese, Japanese, Korean, French, German, Spanish, and Russian. This guide includes the exact Chinese button labels so you can find every control easily.
+> **Windows interface note:** The application UI is in **Simplified Chinese**. Windows transcription and translation support English, Chinese, Japanese, Korean, French, German, Spanish, and Russian. This guide includes the exact Chinese button labels so you can find every control easily.
 
-## Quick Start
+## Windows quick start
 
 1. **Install:** Download `SyncListeningPlayer-1.0.3-Windows-x64.exe`, double-click it, and follow the setup wizard. It bundles a private CPU runtime, quantized Whisper and Qwen models, and document readers, and installs WebView2 if needed—no separate Python setup, model downloads, or API key required.
 2. **Import your audio:** The library starts empty (no third-party recordings are bundled). Click **导入音频** (Import audio), pick an audio file, and optionally assign it to a project.

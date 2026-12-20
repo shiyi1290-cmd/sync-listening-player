@@ -26,6 +26,13 @@
         <sub><strong>중국어 간체 UI</strong> &middot; 8개 언어 음성 전사 및 번역 지원 (한 / 영 / 중 / 일 / 불 / 독 / 서 / 러)</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>Android APK 다운로드 (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Android 8.0 이상 · 중국어 간체 UI · 오프라인 음성 인식 및 영어 → 중국어 간체 번역</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="../android/README.md">Android 사용 안내</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -35,7 +42,7 @@
 
 > **UI 언어 안내:** 앱 인터페이스는 **중국어 간체**로 제공됩니다. 음성 전사와 번역은 한국어, 영어, 중국어, 일본어, 프랑스어, 독일어, 스페인어, 러시아어 8개 언어를 지원합니다. 아래 설명에는 실제 화면의 중국어 버튼명을 함께 표기했습니다.
 
-## 빠른 시작
+## Windows 빠른 시작
 
 1. **설치:** `SyncListeningPlayer-1.0.3-Windows-x64.exe`를 내려받아 실행한 뒤 설치 마법사를 따릅니다. 전용 CPU 런타임, 양자화된 Whisper·Qwen 모델, 문서 리더가 포함되어 있으며 필요 시 WebView2도 자동 설치됩니다. 별도의 Python 설치, 모델 다운로드, API 키가 필요하지 않습니다.
 2. **오디오 가져오기:** 처음 실행하면 라이브러리는 비어 있습니다(외부 음원이나 문제집은 포함되지 않음). **导入音频**(오디오 가져오기)를 클릭해 오디오 파일과 선택적으로 프로젝트를 지정합니다.

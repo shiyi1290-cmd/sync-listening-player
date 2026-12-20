@@ -1,0 +1,11 @@
+Sync Listening Player, Android edition
+Local application source: MIT (desktop.txt)
+Speech recognition: Whisper Base, OpenAI (MIT, whisper-license.txt)
+Runtime and converted Whisper model: k2-fsa/sherpa-onnx v2.0.4 and asr-models
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+Kotlin stdlib 2.2.21, JetBrains / Kotlin contributors
+PDFBox-Android 2.0.27.0, Tom Roush and Apache PDFBox contributors
+These libraries are provided under the Apache License, Version 2.0 (sherpa-license.txt).
+Translation and ONNX Runtime attribution: see licenses/mt/.
+The public Android release includes no recordings, exam material or user data.

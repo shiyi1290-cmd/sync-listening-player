@@ -26,6 +26,13 @@
         <sub><strong>Interfaz en chino simplificado</strong> &middot; Transcripción y traducción en 8 idiomas (ES, EN, ZH, JA, KO, FR, DE, RU)</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>Descargar el APK para Android (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Android 8.0 o posterior · Interfaz en chino simplificado · Transcripción sin conexión y traducción del inglés al chino simplificado</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="../android/README.md">Guía para Android</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -35,7 +42,7 @@
 
 > **Nota sobre la interfaz:** La interfaz de la aplicación está en **chino simplificado**. La transcripción y la traducción admiten 8 idiomas: español, inglés, chino, japonés, coreano, francés, alemán y ruso. Esta guía incluye las etiquetas exactas en chino para localizar cada botón fácilmente.
 
-## Inicio rápido
+## Inicio rápido en Windows
 
 1. **Instalar:** Descarga `SyncListeningPlayer-1.0.3-Windows-x64.exe`, haz doble clic y sigue el asistente. Incluye su propio entorno CPU, los modelos cuantizados Whisper y Qwen, lectores de documentos e instala WebView2 si hace falta —sin instalar Python aparte, descargar modelos ni usar claves API.
 2. **Importar tu audio:** La biblioteca empieza vacía (no incluye grabaciones ni colecciones de terceros). Haz clic en **导入音频** (Importar audio), elige un archivo de audio y, si lo deseas, un proyecto.

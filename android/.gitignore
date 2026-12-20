@@ -1,0 +1,11 @@
+/build/
+/deps/
+/assets/asr/
+/assets/mt/
+/dist/
+/private/
+*.keystore
+*.jks
+*.p12
+*.apk
+*.idsig

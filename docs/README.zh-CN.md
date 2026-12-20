@@ -26,6 +26,13 @@
         <sub><strong>简体中文界面</strong> &middot; 支持 8 种语言的转写与翻译（中 / 英 / 日 / 韩 / 法 / 德 / 西 / 俄）</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SyncListeningPlayer-1.0.2-Android.apk"><strong>下载安卓安装包 (v1.0.2 · 412 MB)</strong></a><br />
+        <sub>Android 8.0 及以上 · 简体中文界面 · 离线语音识别和英译中 · 首次安装为空曲库</sub><br />
+        <sub>arm64-v8a / x86_64 · <a href="../android/README.md">安卓使用说明</a> · <a href="https://github.com/shiyi1290-cmd/sync-listening-player/releases/download/android-v1.0.2/SHA256SUMS.txt">SHA-256</a></sub>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -33,7 +40,7 @@
 
 ![车站广播精听示例：左侧是曲库与项目，中间是同步双语字幕与控制栏，右侧是配套题目与解析](player.png)
 
-## 快速开始
+## Windows 快速开始
 
 1. **安装运行：** 下载 `SyncListeningPlayer-1.0.3-Windows-x64.exe`，双击按提示安装即可。安装包已内置独立 CPU 运行环境、量化版 Whisper（语音识别）与 Qwen（离线翻译）模型及文档解析组件，缺少 WebView2 时会自动安装；使用本地识别与翻译无需另装 Python、单独下载模型或填写 API Key。
 2. **导入音频：** 首次启动曲库为空（安装包不附带任何第三方录音或题库）。点击左上角 **导入音频**，选择音频文件，并可指定存放项目：
